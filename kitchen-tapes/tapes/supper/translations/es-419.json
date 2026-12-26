@@ -1,0 +1,33 @@
+{
+ "by": "Claude",
+ "lines": {
+  "ask.what": "¿Qué hay de cenar, Ray?",
+  "ask.turn": "¿Cómo sabes cuándo darle la vuelta?",
+  "ask.who": "¿Quién te enseñó eso?",
+  "ask.fire": "¿Y ahora el fuego?",
+  "ask.show": "Déjame ver.",
+  "ask.ceiling": "Ray, ¿qué le pasó al techo?",
+  "ask.dark": "Apaga las luces. Quiero verlo bien.",
+  "say.a_what": "Bistec. Pimienta, mantequilla y la sartén más caliente del condado.",
+  "say.a_turn1": "Uno no le dice al bistec. El bistec te dice a ti.",
+  "say.a_turn2": "Ahí está. Me lo dijo.",
+  "say.a_who": "Mi madre. Lo del fuego fue idea mía.",
+  "say.a_fire1": "Y ahora el fuego. Hazte un poco para atrás.",
+  "say.a_fire2": "¡Ja! ¡Mira eso!",
+  "say.a_show": "¿Esa costra? Son diez minutos sin tocarlo.",
+  "say.a_ceiling1": "Nada.",
+  "say.a_ceiling2": "Ya estaba así.",
+  "say.a_dark": "¿Qué podría salir mal?",
+  "say.a_dark2": "Hermoso.",
+  "say.a_dark3": "Eso no es una alarma. Es la campana de la cena.",
+  "say.a_dark4": "Listo. A cenar.",
+  "pad.trick": "Fuego",
+  "menu.trick": "Encender el brandy",
+  "hint.trick": "{key:trick} Encender el brandy",
+  "do.trick": "Encender el brandy",
+  "lamps.0": "Todas las luces",
+  "lamps.1": "Solo campana",
+  "lamps.2": "Solo el fuego",
+  "about.nobody": "Ray no existe, y nada de esto ocurrió. No intente lo del brandy en casa."
+ }
+}

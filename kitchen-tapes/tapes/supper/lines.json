@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "language": "en",
+ "names": [
+  "Ray"
+ ],
+ "brief": "A short tech demo that looks like a home videotape from 1993. On a Saturday night Ray, about forty, with a large moustache, makes steak and sets brandy alight in the pan; his wife holds the camcorder. That is the player. They are married: the familiar form. It is warm, dry and funny; Ray is proud of himself, she isn't worried yet. Their lines are subtitles for spoken English, so keep them as short as the speech. The menu is written in the blocky capitals of a camcorder: keep those lines short. The jokes: the smoke alarm goes off and he calls it the dinner bell; the flames leave soot on the ceiling, and he denies it.",
+ "lines": {
+  "ask.what": "What’s for supper, Ray?",
+  "ask.turn": "How do you know when to turn it?",
+  "ask.who": "Who taught you that?",
+  "ask.fire": "And now the fire?",
+  "ask.show": "Let me see it.",
+  "ask.ceiling": "Ray, what happened to the ceiling?",
+  "ask.dark": "Turn the lamps off. I want to see it properly.",
+  "say.a_what": "Steak. Pepper, butter, and the hottest pan in the county.",
+  "say.a_turn1": "You don’t tell the steak. The steak tells you.",
+  "say.a_turn2": "There. It told me.",
+  "say.a_who": "My mother. The fire was my idea.",
+  "say.a_fire1": "And now the fire. Stand back a little.",
+  "say.a_fire2": "Ha! Look at that!",
+  "say.a_show": "That crust? That’s ten minutes of not touching it.",
+  "say.a_ceiling1": "Nothing.",
+  "say.a_ceiling2": "It was like that.",
+  "say.a_dark": "What could go wrong?",
+  "say.a_dark2": "Beautiful.",
+  "say.a_dark3": "That’s not an alarm. That’s the dinner bell.",
+  "say.a_dark4": "There. Supper’s ready.",
+  "pad.trick": "Fire",
+  "menu.trick": "Light the brandy",
+  "hint.trick": "{key:trick} Light the brandy",
+  "do.trick": "Light the brandy",
+  "lamps.0": "All lamps",
+  "lamps.1": "Hood only",
+  "lamps.2": "Fire only",
+  "about.nobody": "Ray does not exist, and none of this happened. Don’t try the brandy at home."
+ },
+ "notes": {
+  "ask.turn": "It: the steak.",
+  "ask.show": "The steak.",
+  "say.a_ceiling1": "He denies it.",
+  "say.a_turn2": "The steak has just come loose and been turned.",
+  "say.a_dark3": "The smoke alarm is beeping.",
+  "pad.trick": "A button on a phone: the cook sets the brandy in the pan alight.",
+  "lamps.0": "The light in the kitchen: every lamp is on.",
+  "lamps.1": "The light in the kitchen: only the lamps in the extractor hood over the stove.",
+  "lamps.2": "The light in the kitchen: no lamp, only the fire in the pan."
+ },
+ "max": {
+  "lamps.2": 14
+ }
+}

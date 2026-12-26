@@ -1,0 +1,40 @@
+{
+ "by": "Claude",
+ "names": {
+  "Dot": "多特"
+ },
+ "lines": {
+  "ask.what": "奶奶，我们做什么呀？",
+  "ask.flip": "来个翻锅！",
+  "ask.recipe": "里面放了什么？",
+  "ask.ceiling": "天花板怎么了？",
+  "ask.show": "能给镜头看看吗？",
+  "ask.radio": "能把收音机打开吗？",
+  "ask.grandpa": "爷爷做过饭吗？",
+  "ask.higher": "再高点，奶奶！",
+  "ask.tape": "对着录像带说点什么吧。",
+  "say.a_what": "煎饼。今天星期天，还能做什么？",
+  "say.a_flip1": "行吧。看着没有？",
+  "say.a_flip2": "五十年了，我只掉过两张。",
+  "say.a_recipe": "面粉、鸡蛋、牛奶、一点黄油。还有一样我不告诉你。",
+  "say.a_ceiling1": "那是你爸爸干的。",
+  "say.a_ceiling2": "他昨晚煎牛排来着。",
+  "say.a_show1": "开着吗？",
+  "say.a_show2": "金黄金黄的，一整圈。",
+  "say.a_radio": "哦，我可喜欢这首了。",
+  "say.a_grandpa1": "一次。",
+  "say.a_grandpa2": "我们不提那件事。",
+  "say.a_higher1": "他说再高点。",
+  "say.a_higher2": "好吧。",
+  "say.a_higher3": "可别告诉你妈妈。",
+  "say.a_higher4": "那张归你。",
+  "say.a_tape": "你好，录像带。现在是一九九三年，你的煎饼要凉了。",
+  "pad.trick": "翻锅",
+  "menu.trick": "翻一张煎饼",
+  "hint.trick": "{key:trick} 翻一张煎饼",
+  "do.trick": "翻一张煎饼",
+  "lamps.0": "晴",
+  "lamps.1": "多云",
+  "about.nobody": "多特并不存在，这些事也都没有发生过。"
+ }
+}

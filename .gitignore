@@ -1,0 +1,15 @@
+# These hold parts of the SMPL-X body model, which may not be passed on. Never commit them.
+weights/
+out/
+*.npz
+
+node_modules/
+.venv/
+.build/
+__pycache__/
+.DS_Store
+
+# what npm run build makes
+/interview-tape/interview-tape.html
+/kitchen-tapes/breakfast-tape.html
+/kitchen-tapes/supper-tape.html

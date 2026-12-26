@@ -1,0 +1,33 @@
+{
+ "by": "Claude",
+ "lines": {
+  "ask.what": "Makan malam apa, Ray?",
+  "ask.turn": "Dari mana kamu tahu kapan dibalik?",
+  "ask.who": "Siapa yang mengajarimu?",
+  "ask.fire": "Sekarang apinya?",
+  "ask.show": "Coba lihat.",
+  "ask.ceiling": "Ray, langit-langitnya kenapa?",
+  "ask.dark": "Matikan lampunya. Aku mau lihat dengan jelas.",
+  "say.a_what": "Steik. Lada, mentega, dan wajan terpanas sekabupaten.",
+  "say.a_turn1": "Bukan kamu yang memberi tahu steiknya. Steiknya yang memberi tahu kamu.",
+  "say.a_turn2": "Nah. Dia sudah bilang.",
+  "say.a_who": "Ibuku. Apinya ideku sendiri.",
+  "say.a_fire1": "Sekarang apinya. Mundur sedikit.",
+  "say.a_fire2": "Ha! Lihat itu!",
+  "say.a_show": "Kerak itu? Hasil sepuluh menit tidak disentuh.",
+  "say.a_ceiling1": "Tidak apa-apa.",
+  "say.a_ceiling2": "Memang sudah begitu.",
+  "say.a_dark": "Memangnya bisa ada apa?",
+  "say.a_dark2": "Indah.",
+  "say.a_dark3": "Itu bukan alarm. Itu bel makan malam.",
+  "say.a_dark4": "Nah. Makan malam siap.",
+  "pad.trick": "Api",
+  "menu.trick": "Nyalakan brendi",
+  "hint.trick": "{key:trick} Nyalakan brendi",
+  "do.trick": "Nyalakan brendi",
+  "lamps.0": "Semua lampu",
+  "lamps.1": "Lampu cerobong",
+  "lamps.2": "Hanya api",
+  "about.nobody": "Ray tidak ada, dan semua ini tidak pernah terjadi. Jangan coba brendinya di rumah."
+ }
+}

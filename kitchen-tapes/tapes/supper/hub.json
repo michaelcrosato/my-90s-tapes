@@ -1,0 +1,20 @@
+{
+  "name": "Supper Tape",
+  "tagline": "Saturday night, 1993. Ray, a steak and a bottle of brandy",
+  "description": "It’s 1993, and you hold the camcorder while a man who looks real and doesn’t exist cooks steak and sets fire to the pan. Turn the lamps off, step closer, and mind the smoke alarm.",
+  "theme": "#B5471F",
+  "tags": {
+    "hub:catalogue": "1",
+    "hub:type": "Tech demo",
+    "hub:genre": "Graphics",
+    "hub:tags": "3d, first-person, story, comedy, touch, gamepad",
+    "hub:controls": "WASD or left stick: walk; mouse or right stick: look; wheel or L2/R2: zoom; E or Cross: ask; B or Circle: fire; N or Triangle: light; Esc or Options: menu",
+    "hub:model": "Claude Opus 5.6",
+    "hub:effort": "max",
+    "hub:harness": "Claude Code",
+    "hub:session": "0",
+    "hub:webgpu": "required",
+    "hub:play-start": "1",
+    "hub:dualsense": "light bar, adaptive triggers, haptics, motion, speaker"
+  }
+}
