@@ -1,0 +1,287 @@
+{
+ "q_what": {
+  "voice": "boy_teen",
+  "text": "What are we making, Grandma?",
+  "seed": 3
+ },
+ "q_flip": {
+  "voice": "boy_teen",
+  "text": "Do the flip!",
+  "seed": 4
+ },
+ "q_recipe": {
+  "voice": "boy_teen",
+  "text": "What's in there?",
+  "seed": 5
+ },
+ "q_ceiling": {
+  "voice": "boy_teen",
+  "text": "What happened to the ceiling?",
+  "seed": 6
+ },
+ "q_show": {
+  "voice": "boy_teen",
+  "text": "Can you show it to the camera?",
+  "seed": 7
+ },
+ "q_radio": {
+  "voice": "boy_teen",
+  "text": "Can you put the radio on?",
+  "seed": 8
+ },
+ "q_grandpa": {
+  "voice": "boy_teen",
+  "text": "Did Grandpa ever cook?",
+  "seed": 9
+ },
+ "q_higher": {
+  "voice": "boy_teen",
+  "text": "Higher, Grandma!",
+  "seed": 10
+ },
+ "q_tape": {
+  "voice": "boy_teen",
+  "text": "Say something for the tape.",
+  "seed": 11
+ },
+ "a_what": {
+  "voice": "old_woman",
+  "text": "Pancakes. It's Sunday. What else would we be making?",
+  "seed": 12
+ },
+ "a_flip1": {
+  "voice": "old_woman",
+  "text": "Oh, all right. You watching?",
+  "seed": 13
+ },
+ "a_flip2": {
+  "voice": "old_woman",
+  "text": "Fifty years, and I've only dropped two.",
+  "seed": 14
+ },
+ "a_recipe": {
+  "voice": "old_woman",
+  "text": "Flour, eggs, milk, a little butter. And one thing I'm not telling you.",
+  "seed": 15
+ },
+ "a_ceiling1": {
+  "voice": "old_woman",
+  "text": "That's your father.",
+  "seed": 16
+ },
+ "a_ceiling2": {
+  "voice": "old_woman",
+  "text": "He made steak last night.",
+  "seed": 17
+ },
+ "a_show1": {
+  "voice": "old_woman",
+  "text": "Is it on?",
+  "seed": 18
+ },
+ "a_show2": {
+  "voice": "old_woman",
+  "text": "Golden, all the way round.",
+  "seed": 19
+ },
+ "a_radio": {
+  "voice": "old_woman",
+  "text": "Oh, I love this one.",
+  "seed": 20
+ },
+ "a_grandpa1": {
+  "voice": "old_woman",
+  "text": "Once.",
+  "seed": 21
+ },
+ "a_grandpa2": {
+  "voice": "old_woman",
+  "text": "We don't talk about it.",
+  "seed": 22
+ },
+ "a_higher1": {
+  "voice": "old_woman",
+  "text": "Higher, he says.",
+  "seed": 23
+ },
+ "a_higher2": {
+  "voice": "old_woman",
+  "text": "Well.",
+  "seed": 24
+ },
+ "a_higher3": {
+  "voice": "old_woman",
+  "text": "Don't you tell your mother.",
+  "seed": 25
+ },
+ "a_higher4": {
+  "voice": "old_woman",
+  "text": "That one's yours.",
+  "seed": 26
+ },
+ "a_tape": {
+  "voice": "old_woman",
+  "text": "Hello, tape. It's nineteen ninety-three, and your pancakes are getting cold.",
+  "seed": 27
+ },
+ "q_hello": {
+  "voice": "boy_teen",
+  "text": "Hello?",
+  "seed": 61
+ },
+ "n_wish": {
+  "voice": "old_woman",
+  "text": "Be a dear and get me the butter. It's in the fridge.",
+  "seed": 62
+ },
+ "n_butter": {
+  "voice": "old_woman",
+  "text": "There we are. You can stay.",
+  "seed": 63
+ },
+ "n_fridge": {
+  "voice": "old_woman",
+  "text": "Don't stand there with the door open.",
+  "seed": 64
+ },
+ "n_freezer": {
+  "voice": "old_woman",
+  "text": "Nothing in there is breakfast.",
+  "seed": 65
+ },
+ "n_cupboard": {
+  "voice": "old_woman",
+  "text": "What are you after?",
+  "seed": 66
+ },
+ "n_cupboard2": {
+  "voice": "old_woman",
+  "text": "Everything's where it's always been.",
+  "seed": 67
+ },
+ "n_drawer": {
+  "voice": "old_woman",
+  "text": "That's the good silver. I've counted it.",
+  "seed": 68
+ },
+ "n_junk": {
+  "voice": "old_woman",
+  "text": "Nobody's seen the bottom of that drawer since nineteen seventy-four.",
+  "seed": 69
+ },
+ "n_oven": {
+  "voice": "old_woman",
+  "text": "That oven is older than your father.",
+  "seed": 70
+ },
+ "n_plate": {
+  "voice": "old_woman",
+  "text": "That was a wedding present.",
+  "seed": 71
+ },
+ "n_plate2": {
+  "voice": "old_woman",
+  "text": "And that was the other one.",
+  "seed": 72
+ },
+ "n_egg": {
+  "voice": "old_woman",
+  "text": "Well. That's one pancake less for you.",
+  "seed": 73
+ },
+ "n_hits": {
+  "voice": "old_woman",
+  "text": "Oh! You get that from your father.",
+  "seed": 74
+ },
+ "n_throw": {
+  "voice": "old_woman",
+  "text": "We don't throw food in this house. Only pancakes.",
+  "seed": 75
+ },
+ "n_tv": {
+  "voice": "old_woman",
+  "text": "Look at that. We're on television.",
+  "seed": 76
+ },
+ "n_box": {
+  "voice": "old_woman",
+  "text": "What is that racket?",
+  "seed": 77
+ },
+ "n_lamp": {
+  "voice": "old_woman",
+  "text": "It's broad daylight, dear.",
+  "seed": 78
+ },
+ "n_door": {
+  "voice": "old_woman",
+  "text": "It sticks. Your grandfather was going to fix it.",
+  "seed": 79
+ },
+ "n_cat": {
+  "voice": "old_woman",
+  "text": "That's only Pickle. She's had her breakfast.",
+  "seed": 80
+ },
+ "n_apple": {
+  "voice": "old_woman",
+  "text": "Don't film it. Eat it.",
+  "seed": 81
+ },
+ "n_photo": {
+  "voice": "old_woman",
+  "text": "That's me and your father. He was a good boy, back then.",
+  "seed": 82
+ },
+ "n_any": {
+  "voice": "old_woman",
+  "text": "And what do I do with this?",
+  "seed": 83
+ },
+ "n_any2": {
+  "voice": "old_woman",
+  "text": "You're a strange child, and I love you.",
+  "seed": 84
+ },
+ "n_milk": {
+  "voice": "old_woman",
+  "text": "Oh, good. I was nearly out.",
+  "seed": 85
+ },
+ "n_wine": {
+  "voice": "old_woman",
+  "text": "It's nine in the morning.",
+  "seed": 86
+ },
+ "n_news": {
+  "voice": "old_woman",
+  "text": "Frost on the way. I knew it. My knee told me.",
+  "seed": 87
+ },
+ "n_phone": {
+  "voice": "old_woman",
+  "text": "Get that, would you? My hands are full.",
+  "seed": 88
+ },
+ "p_call1": {
+  "voice": "man_southern",
+  "text": "Morning. Is she still mad about the ceiling?",
+  "seed": 89
+ },
+ "n_call2": {
+  "voice": "old_woman",
+  "text": "Is that your father? Tell him I've got a paintbrush with his name on it.",
+  "seed": 90
+ },
+ "p_call3": {
+  "voice": "man_southern",
+  "text": "Tell her I'm not here.",
+  "seed": 91
+ },
+ "n_dial": {
+  "voice": "old_woman",
+  "text": "Who are you calling? Everybody you know is in this room.",
+  "seed": 92
+ }
+}

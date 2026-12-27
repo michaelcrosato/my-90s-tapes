@@ -1,0 +1,262 @@
+{
+ "q_what": {
+  "voice": "woman_warm",
+  "text": "What's for supper, Ray?",
+  "seed": 3
+ },
+ "q_turn": {
+  "voice": "woman_warm",
+  "text": "How do you know when to turn it?",
+  "seed": 4
+ },
+ "q_who": {
+  "voice": "woman_warm",
+  "text": "Who taught you that?",
+  "seed": 5
+ },
+ "q_fire": {
+  "voice": "woman_warm",
+  "text": "And now the fire?",
+  "seed": 6
+ },
+ "q_show": {
+  "voice": "woman_warm",
+  "text": "Let me see it.",
+  "seed": 7
+ },
+ "q_ceiling": {
+  "voice": "woman_warm",
+  "text": "Ray, what happened to the ceiling?",
+  "seed": 8
+ },
+ "q_dark": {
+  "voice": "woman_warm",
+  "text": "Turn the lamps off. I want to see it properly.",
+  "seed": 9
+ },
+ "a_what": {
+  "voice": "man_southern",
+  "text": "Steak. Pepper, butter, and the hottest pan in the county.",
+  "seed": 10
+ },
+ "a_turn1": {
+  "voice": "man_southern",
+  "text": "You don't tell the steak. The steak tells you.",
+  "seed": 11
+ },
+ "a_turn2": {
+  "voice": "man_southern",
+  "text": "There. It told me.",
+  "seed": 12
+ },
+ "a_who": {
+  "voice": "man_southern",
+  "text": "My mother. The fire was my idea.",
+  "seed": 13
+ },
+ "a_fire1": {
+  "voice": "man_southern",
+  "text": "And now the fire. Stand back a little.",
+  "seed": 14
+ },
+ "a_fire2": {
+  "voice": "man_southern",
+  "text": "Ha! Look at that!",
+  "seed": 15
+ },
+ "a_show": {
+  "voice": "man_southern",
+  "text": "That crust? That's ten minutes of not touching it.",
+  "seed": 16
+ },
+ "a_ceiling1": {
+  "voice": "man_southern",
+  "text": "Nothing.",
+  "seed": 17
+ },
+ "a_ceiling2": {
+  "voice": "man_southern",
+  "text": "It was like that.",
+  "seed": 18
+ },
+ "a_dark": {
+  "voice": "man_southern",
+  "text": "What could go wrong?",
+  "seed": 19
+ },
+ "a_dark2": {
+  "voice": "man_southern",
+  "text": "Beautiful.",
+  "seed": 20
+ },
+ "a_dark3": {
+  "voice": "man_southern",
+  "text": "That's not an alarm. That's the dinner bell.",
+  "seed": 21
+ },
+ "a_dark4": {
+  "voice": "man_southern",
+  "text": "There. Supper's ready.",
+  "seed": 22
+ },
+ "q_hello": {
+  "voice": "woman_warm",
+  "text": "Hello?",
+  "seed": 61
+ },
+ "n_wish": {
+  "voice": "man_southern",
+  "text": "Honey, would you get me a beer? They're in the fridge.",
+  "seed": 62
+ },
+ "n_beer": {
+  "voice": "man_southern",
+  "text": "Now that's what I call service.",
+  "seed": 63
+ },
+ "n_fridge": {
+  "voice": "man_southern",
+  "text": "In or out, honey. The cold's getting away.",
+  "seed": 64
+ },
+ "n_freezer": {
+  "voice": "man_southern",
+  "text": "Ice cream's for after.",
+  "seed": 65
+ },
+ "n_cupboard": {
+  "voice": "man_southern",
+  "text": "Plates are in the one on the left.",
+  "seed": 66
+ },
+ "n_cupboard2": {
+  "voice": "man_southern",
+  "text": "The other left.",
+  "seed": 67
+ },
+ "n_drawer": {
+  "voice": "man_southern",
+  "text": "Steak knives. Good thinking.",
+  "seed": 68
+ },
+ "n_junk": {
+  "voice": "man_southern",
+  "text": "Don't look in there. That's my filing system.",
+  "seed": 69
+ },
+ "n_oven": {
+  "voice": "man_southern",
+  "text": "We don't need the oven. Ovens are for people with time.",
+  "seed": 70
+ },
+ "n_plate": {
+  "voice": "man_southern",
+  "text": "Fewer dishes. I like how you think.",
+  "seed": 71
+ },
+ "n_plate2": {
+  "voice": "man_southern",
+  "text": "All right. Now we're eating off the board.",
+  "seed": 72
+ },
+ "n_hits": {
+  "voice": "man_southern",
+  "text": "Hey! Man with a hot pan here.",
+  "seed": 73
+ },
+ "n_throw": {
+  "voice": "man_southern",
+  "text": "Good arm. Bad timing.",
+  "seed": 74
+ },
+ "n_tv": {
+  "voice": "man_southern",
+  "text": "Is that me? I look terrific.",
+  "seed": 75
+ },
+ "n_radio": {
+  "voice": "man_southern",
+  "text": "Leave that on. That's our song.",
+  "seed": 76
+ },
+ "n_box": {
+  "voice": "man_southern",
+  "text": "Now it's a party.",
+  "seed": 77
+ },
+ "n_lamp": {
+  "voice": "man_southern",
+  "text": "Mood lighting. Good idea.",
+  "seed": 78
+ },
+ "n_door": {
+  "voice": "man_southern",
+  "text": "It sticks. I'll fix it tomorrow.",
+  "seed": 79
+ },
+ "n_cat": {
+  "voice": "man_southern",
+  "text": "No, Pickle. That's my steak.",
+  "seed": 80
+ },
+ "n_lemon": {
+  "voice": "man_southern",
+  "text": "On a steak? Who raised you?",
+  "seed": 81
+ },
+ "n_pepper": {
+  "voice": "man_southern",
+  "text": "More pepper. You know me.",
+  "seed": 82
+ },
+ "n_photo": {
+  "voice": "man_southern",
+  "text": "Turn that around. She's looking at the ceiling.",
+  "seed": 83
+ },
+ "n_any": {
+  "voice": "man_southern",
+  "text": "Honey, I've only got two hands.",
+  "seed": 84
+ },
+ "n_any2": {
+  "voice": "man_southern",
+  "text": "I'll put it over here, with the rest of it.",
+  "seed": 85
+ },
+ "n_wine": {
+  "voice": "man_southern",
+  "text": "That goes in the glass. The brandy goes in the pan.",
+  "seed": 86
+ },
+ "n_torch": {
+  "voice": "man_southern",
+  "text": "Careful. You're blinding the chef.",
+  "seed": 87
+ },
+ "n_phone": {
+  "voice": "man_southern",
+  "text": "If that's my mother, I'm not here.",
+  "seed": 88
+ },
+ "p_call1": {
+  "voice": "old_woman",
+  "text": "It's me. Why can I see smoke from my porch?",
+  "seed": 89
+ },
+ "n_call2": {
+  "voice": "man_southern",
+  "text": "Tell her it's steam!",
+  "seed": 90
+ },
+ "p_call3": {
+  "voice": "old_woman",
+  "text": "Tell him I'm coming over for breakfast.",
+  "seed": 91
+ },
+ "n_dial": {
+  "voice": "man_southern",
+  "text": "Put it down, honey. I said supper, not takeout.",
+  "seed": 92
+ }
+}

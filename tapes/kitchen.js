@@ -1,0 +1,119 @@
+import * as THREE from 'three/webgpu'
+
+// The kitchen both tapes were made in, one evening and the morning after: its lamps, its switches, and what it shows on its clock.
+export const LAMP = [0.02, 2.31, 1.0], HOOD = [-2.15, 1.862, -0.1], CEILING = 3.24
+const M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), ease = (c, t, r, dt) => t + (c - t) * Math.exp(-r * dt)
+
+// the clock on the wall shows the time that is on the tape
+export function clock(sim) {
+  const { things, room, tape } = sim, c = room.meta.clock, d = new Date(tape.look.at.getTime() + ((sim.take || 1) * 23 + (sim.c || 0)) * 1000), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60, tick = Math.floor(s) + Math.min(1, (s % 1) * 12)
+  for (const [n, a] of [['hours', h / 12], ['minute', m / 60], ['second', tick / 60]]) things.list[n].M.compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a * 2 * Math.PI), ONE)
+}
+// what is on besides the lamps of the evening
+export const fresh = () => ({ tv: 0, screen: 0, cold: 0, radio: 0, box: 0, torch: 0 })
+export function step(sim, dt) {
+  const s = sim.state, { fridge } = sim.things.doors
+  s.screen = ease(s.screen, s.tv, s.tv ? 2.2 : 14, dt) // a picture tube takes a moment
+  if (s.screen < 0.004) s.screen = 0
+  s.cold = fridge.open > 0.03 ? 1 : 0
+  clock(sim)
+  wishes(sim, dt)
+  // a torch is on for as long as it is held, and goes on shining where it is dropped
+  const o = sim.things.list.torch1
+  if (o && !!o.held !== s.has) { s.has = !!o.held; if (o.held && !s.torch) { s.torch = 1; sim.happens('torch', 1) } }
+}
+// the refrigerator's lamp and the television. k: how bright a lamp is next to the rest: by day not very
+export function shine(sim, T, k) {
+  const s = sim.state, c = s.cold * k, v = s.screen * k
+  T.set(22, 0, 0, 0, v * 2.6)
+  T.set(23, 0, 0, 0, c * 30)
+  return [[c, c, c], [v, v, v]]
+}
+// a torch, held or lying somewhere, shines wherever it points
+export function torch(sim, power) {
+  const o = sim.things.list.torch1
+  if (!sim.state.torch || !o || o.gone || !o.lens) return null
+  const at = new THREE.Vector3(...o.lens.at).applyMatrix4(o.M), dir = new THREE.Vector3(...o.lens.dir).transformDirection(o.M)
+  return { at: at.toArray(), dir: dir.toArray(), power, cone: 0.86, color: [1.0, 0.82, 0.56] }
+}
+// the button for the lamp on the camera belongs to the torch while one holds that
+export const light = (sim) => { const o = sim.things.list.torch1; if (!o || sim.you.mine !== o) return false; sim.state.torch ^= 1; sim.happens('torch', 1); sim.state.torch && sim.tell('torch'); return true }
+// what one can press, turn or pick up that is fixed to the place. radio: where that stands today, and which way one pushes its knob
+export const spots = (radio, dir) => [
+  { id: 'switch', at: [2.742, 1.2, -0.66], dir: [1, 0, 0], size: 0.06, verb: 'switch', use: (s) => s.bulb() },
+  { id: 'switch', at: [1.18, 1.2, 4.592], dir: [0, 0, 1], size: 0.06, verb: 'switch', use: (s) => s.bulb() },
+  { id: 'tv', at: [2.262, 0.72, 3.19], dir: [1, 0, 0], size: 0.17, verb: (s) => (s.state.tv ? 'off' : 'on'), use: (s) => { s.state.tv ^= 1; s.happens('knob:tv', 1, [2.262, 0.6, 3.05]); if (s.state.tv) s.tell('tv') } },
+  { id: 'radio', at: radio, dir, size: 0.09, verb: (s) => (s.state.radio ? 'off' : 'on'), use: (s) => { s.state.radio ^= 1; s.happens('radio:' + s.state.radio, 1, radio); s.tell('radio') } },
+  { id: 'box', at: [2.02, 1.34, -2.12], dir: [0, -0.4, -1], size: 0.13, verb: (s) => (s.state.box ? 'off' : 'on'), use: (s) => { s.state.box ^= 1; s.happens('box:' + s.state.box, 1, [2.02, 1.34, -2.12]); s.tell('box') } },
+  phone,
+  { id: 'door', at: [2.665, 1.0, -0.98], dir: [1, 0, 0], size: 0.07, verb: 'open', use: (s) => { s.happens('rattle', 1, [2.7, 1.0, -0.98]); s.tell('locked') } },
+]
+
+// ---------------------------------------------------------------- what is said about it, each line once
+export const notes = (more) => {
+  const N = { 'open:d3': ['n_junk'], 'open:fridge': ['n_fridge'], 'open:freezer': ['n_freezer'], 'open:hall': ['n_cat'], broken: ['n_plate', 'n_plate2'], hits: ['n_hits'], throw: ['n_throw'], tv: ['n_tv'], box: ['n_box'], lamps: ['n_lamp'], locked: ['n_door'], phone: ['n_phone'], dial: ['n_dial'] }
+  for (const k of 'buicgh') N['open:' + k] = ['n_cupboard', 'n_cupboard2']
+  for (const k of 'def') N['open:' + k] = ['n_drawer']
+  for (const k of ['oven', 'grill', 'side']) N['open:' + k] = ['n_oven']
+  return { ...N, ...more }
+}
+// The telephone on the painted cabinet rings once somebody has had the camera for a while. state.call: 0 not yet, 1 it rings, 2 somebody is on it, 3 that was that
+export const PHONE = [1.6, 1.24, -2.13]
+const RINGS = 38
+export const phone = { id: 'phone', at: PHONE, dir: [0, -1, -0.3], size: 0.12, verb: (s) => (s.state.call === 2 ? 'hang' : 'lift'), when: (s) => !s.you.mine, use: (s) => {
+  const c = s.state
+  if (c.call === 2) { s.talk.hush(); return hangs(s) }
+  s.happens('lift', 1, PHONE)
+  if (c.call === 1) { c.call = 2; s.talk.hush(); s.talk.note(['q_hello', 'p_call1', 'n_call2', 'p_call3'], 0.5) } else { c.dial = s.t; s.happens('dial', 1, PHONE); s.tell('dial') }
+} }
+const hangs = (s) => { s.state.call = 3; s.happens('hang', 1, PHONE) }
+export function wishes(sim, dt) {
+  const s = sim.state, { talk, who } = sim
+  if (sim.auto) { if (s.call === 1) s.call = 0; return }
+  s.own = (s.own || 0) + dt
+  const free = !talk.busy && !who.doing('act')
+  // something from the refrigerator, please
+  if (!s.wished && s.own > 24 && free && talk.rest > 2.5) { s.wished = true; sim.heard.has('n_wish') || (sim.heard.add('n_wish'), talk.note('n_wish')) }
+  if (!s.call && s.own > 80 && free && talk.rest > 3 && !sim.heard.has('q_hello')) Object.assign(s, { call: 1, rang: 0, next: 0 })
+  if (s.call === 1) {
+    s.rang += dt
+    if (s.rang >= s.next) { s.next += 4; sim.happens('ring', 1, PHONE) }
+    if (s.rang > 3.2 && free) sim.tell('phone')
+    if (s.rang > RINGS) s.call = 3
+  }
+  if (s.call === 2 && !talk.busy) { sim.heard.add('q_hello'); hangs(sim) }
+  if (s.dial && sim.t - s.dial > 2.1) { s.dial = 0; sim.happens('hang', 1, PHONE) }
+}
+
+// ---------------------------------------------------------------- walks through it, for when nobody has the camera
+const P = (o) => o.toArray()
+// once round, past the cook's back, to the window and the telephone, and the drawer nobody has seen the bottom of
+export function* round(sim) {
+  const { things: { doors: d, list }, you, who } = sim, face = () => who.skull(0, 0, 0.05)
+  yield* sim.to([1.15, 1.5, 1.5], [0.2, 1.0, 0.75], 2.6)
+  yield* sim.to([0.95, 1.52, -0.2], [2.0, 1.1, -2.1], 3.4)
+  yield* sim.to([0.75, 1.52, -1.2], [0.05, 1.35, -2.6], 3.0)
+  yield* sim.to([-0.3, 1.5, -1.35], face, 2.8, 38)
+  yield* sim.to([-1.05, 1.5, -1.3], P(d.d3.handle), 2.0, 45)
+  you.do(you.use(d.d3, 1))
+  yield* sim.to([-1.15, 1.45, -1.25], [d.d3.handle.x - 0.1, d.d3.handle.y - 0.05, d.d3.handle.z], 1.8, 40)
+  if (list.torch1 && !list.torch1.gone && list.torch1.cell === 'd3') { you.do(you.take(list.torch1)); yield* sim.to([-1.1, 1.5, -1.0], [-2.3, 1.35, 0.2], 3.4, 45); you.do(you.throw(0)); yield* sim.to([-1.1, 1.5, -0.8], [-1.9, 0.4, -0.6], 1.6) }
+  yield* sim.to([-1.0, 1.5, 1.6], face, 2.6, 40)
+}
+// to the refrigerator for what the cook would like to have, and back with it
+export const raid = (name) => function* (sim) {
+  const { things: { doors: d, list }, you, who } = sim, face = () => who.skull(0, -0.1, 0.05), o = list[name], f = d.fridge
+  yield* sim.to([-0.85, 1.5, 2.65], P(f.handle), 3.4)
+  you.do(you.use(f, 1))
+  yield* sim.to([-0.95, 1.4, 2.7], [-2.25, 0.95, 2.67], 2.4)
+  if (!o.gone) { yield* sim.to([-1.2, 1.35, 2.7], P(o.middle()), 0.9, 42); you.do(you.take(o)); yield* sim.to([-1.0, 1.42, 2.6], [-2.25, 1.0, 2.67], 1.5); you.do(you.use(f, 0)); yield* sim.to([-0.9, 1.45, 2.5], P(f.handle), 0.9) }
+  yield* sim.to([0.12, 1.5, 1.78], face, 3.6)
+  if (you.mine === o) { sim.give(); yield* sim.to([0.16, 1.5, 1.82], face, 5.2, 42) }
+}
+// what is on television: this
+export function* film(sim) {
+  yield* sim.to([1.15, 1.25, 3.0], [2.25, 0.73, 3.19], 3.6)
+  sim.you.do(sim.you.press([2.262, 0.62, 3.05], [1, 0, 0], () => { sim.state.tv = 1; sim.happens('knob:tv', 1, [2.262, 0.6, 3.05]) }))
+  yield* sim.to([1.25, 1.1, 3.1], [2.25, 0.73, 3.19], 3.4, 40)
+  yield* sim.to([1.35, 0.95, 3.18], [2.25, 0.73, 3.19], 3.6, 30)
+}
