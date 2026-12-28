@@ -280,6 +280,8 @@ const session = async (o) => {
   await S(() => D.sim.cut())
   await S(() => { D.sim.lamps && D.sim.switch(0); D.sim.hand(true) })
   // ---- the recorder, and the label
+  await S(() => { D.wanted.told.clear(); D.wanted.list[0].there = () => true })
+  ok('something on the label is in the picture: it says so', await until(() => /on the list/.test(document.querySelector('#say').textContent), 12000), await said())
   await key('KeyR')
   ok('R: it records', await S(() => D.reel.on))
   ok('and says so', /REC 0:0/.test(await said()), await said())
@@ -793,6 +795,22 @@ for (const lang of ['en-XA', 'zh-XC', 'ar-XB']) {
   await S(() => D.menu.on.read('about'))
   ok(`${lang}: nothing missing in the text`, await S((l) => [...document.querySelectorAll('#about [data-line]')].every((e) => e.textContent.trim() && (l !== 'en-XA' || e.dataset.line.startsWith('dev.') || /[^\x20-\x7e’“”—–]/.test(e.textContent))), lang))
   ok(`${lang}: nothing went wrong`, !errors.length, errors)
+  await browser.close()
+}
+
+// ---------------------------------------------------------------- how much a picture may cost
+// Stand-ins for graphics cards: so many milliseconds for the light, for every exposure and for the rest. Which level does the test at the start pick?
+if (night) for (const [what, light, each, rest, from, to] of [['a fast card', 0.5, 0.2, 0.5, 9, 10], ['a laptop', 6, 1.6, 3, 3, 5], ['a slow one', 30, 9, 60, 1, 1]]) {
+  const before = `window.CARD = [${light}, ${each}, ${rest}]; Object.defineProperty(window, 'D', { get() { return this.tape_ }, set(v) { this.tape_ = v; v.show = () => {}; v.shoot = () => { const t0 = performance.now(), [l, e, r] = CARD, t = r + (l * (v.room.live.width / 2048) ** 2) / (v.room.parts || 1) + e * v.rec.n * (0.35 + 0.65 * v.rec.scale ** 2); while (performance.now() - t0 < t); } } })`,
+    { browser, S, errors, until } = await session({ width: 960, height: 540, before, blind: false, hash: '' }),
+    level = () => S(() => { D.menu.on.read('speed'); const t = document.querySelector('#numbers').textContent; D.menu.on.read(null); return [+/(\d+) of 11/.exec(t)[1], t] }),
+    [got, text] = await level()
+  ok(`${what}: begins with what it has time for`, got >= from && got <= to, text)
+  if (what === 'a fast card') {
+    await S(() => (CARD = [12, 5, 8]))
+    ok('and does less when that is no longer enough', await until(() => { D.menu.on.read('speed'); const t = +/(\d+) of 11/.exec(document.querySelector('#numbers').textContent)[1]; D.menu.on.read(null); return t <= 4 }, 60000), (await level())[1])
+  }
+  ok(`${what}: nothing went wrong`, !errors.length, errors)
   await browser.close()
 }
 

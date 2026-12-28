@@ -1,14 +1,14 @@
 {
  "name": "My 90s Tapes",
  "tagline": "Three home videos of people who don’t exist",
- "description": "Three home videos from the early 1990s, and you hold the camcorder: a steak on fire, pancakes on the ceiling, an engine that starts by itself. Walk anywhere, touch anything.",
+ "description": "Three home videos from the early 1990s, and you hold the camcorder: a steak on fire, pancakes on the ceiling, an engine that starts by itself. Walk anywhere, touch anything, keep what you film.",
  "theme": "#1c1712",
  "tags": {
   "hub:catalogue": "1",
   "hub:type": "Tech demo",
   "hub:genre": "Graphics",
   "hub:tags": "3d, first-person, story, comedy, physics, exploration, touch, gamepad",
-  "hub:controls": "Arrows, mouse, a tap or D-pad: choose a tape; Enter, click, second tap or Cross: play it. In a tape: WASD or left stick to walk, mouse or right stick to look, E or Cross to use",
+  "hub:controls": "Arrows, mouse, a tap or D-pad: choose a tape; Enter, click, second tap or Cross: play it. In a tape: WASD or left stick to walk, mouse or right stick to look, E or Cross to use, R or Square to record",
   "hub:model": "Claude Opus 5.6",
   "hub:effort": "max",
   "hub:harness": "Claude Code",

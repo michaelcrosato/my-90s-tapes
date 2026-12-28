@@ -299,6 +299,7 @@ export class Sim {
     // where the cook looks: at the work, at whoever films while talking or being talked to, and now and then up from it anyway
     const work = who.sees ?? (this.glance?.until > this.t ? null : talk.line && talk.line[0] !== 'q' ? null : who.doing('act') ? null : !talk.busy && noise(this.t * 0.23, 90) < 0.32 ? tape.rest : null)
     who.mind = typeof work === 'string' ? tape.places[work](who) : null
+    who.glare = this.glare()
     who.step(dt, this.eye || tape.eye, talk.voice, talk.lips)
     tape.step(this, dt)
     this.uses.wind(!this.auto && this.input.drop, dt)
@@ -358,6 +359,14 @@ export class Sim {
     }
     if (this.fresh || !this.prev) this.prev = this.cur
     this.fresh = false
+  }
+  // how much a lamp shines into the face of whoever is being filmed, once it is dark enough for that to matter: the one on the camera, or a torch
+  glare() {
+    if (!this.eye || (this.tape.day && this.scene.time !== 'night')) return 0
+    const h = this.who.skull(0, 0.02, 0.09), off = (p) => h.map((v, i) => v - p[i]), near = (v) => clamp(1.9 - Math.hypot(...v) / 1.5, 0, 1), b = this.beam
+    if (!b) return this.lit * near(off(this.eye))
+    const v = off(b.at)
+    return b.power > 0 && v[0] * b.dir[0] + v[1] * b.dir[1] + v[2] * b.dir[2] > 0.95 * Math.hypot(...v) ? near(v) : 0
   }
   // all the light of this moment, for the shaders
   shine() {

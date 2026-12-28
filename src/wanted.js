@@ -4,6 +4,9 @@ export class Wanted {
   constructor(sim, rec, keep) {
     Object.assign(this, { sim, rec, list: Object.entries(sim.tape.wanted || {}).map(([id, [s, there]]) => ({ id, s, there, t: 0, got: false }))})
     this.keep = keep
+    // those one has been told about, because they would have counted if the tape had been running; and for how much longer that is on the screen
+    this.told = new Set()
+    this.word = 0
     for (const w of this.list) w.got = !!keep.was?.includes(w.id)
   }
   get got() {
@@ -38,17 +41,20 @@ export class Wanted {
     const f = this.sim.who.skull(0, 0.02, 0.09), e = this.sim.eye
     return Math.hypot(f[0] - e[0], f[1] - e[1], f[2] - e[2])
   }
-  // on: the tape is running. Says which one has just been got, or what would have been one if it were
+  // on: the tape is running. Says which one has just been got
   step(dt, on) {
     const { sim } = this
-    this.lost = null
+    this.word = on ? 0 : Math.max(0, this.word - dt)
     if (sim.auto || sim.bits > 0.02) return null
     for (const w of this.list) {
       if (w.got) continue
       w.t = Math.max(0, w.t + (w.there(this, sim) ? dt : -1.5 * dt))
       if (w.t < w.s) continue
       w.t = w.s
-      if (!on) { this.lost = w.id; continue }
+      if (!on) {
+        if (!this.told.has(w.id) && this.told.size < 3) { this.told.add(w.id); this.word = 3 }
+        continue
+      }
       w.got = true
       this.keep.put(this.list.filter((q) => q.got).map((q) => q.id))
       return w.id

@@ -165,7 +165,11 @@ const mine = () => {
   }
 }
 // a word on the screen for a moment
-say.soon = (text) => { $('#info').hidden = false; $('#info').textContent = text; setTimeout(() => ($('#info').hidden = !info), 4000) }
+say.soon = (text) => {
+  $('#info').hidden = false
+  $('#info').textContent = text
+  setTimeout(() => ($('#info').hidden = !info), 4000)
+}
 const does = {
   // the one button for everything: open, take, put down, switch, hand over; and if there is nothing of the kind before the camera, it asks what is on the screen
   ask: () => {
@@ -202,10 +206,13 @@ const does = {
     click()
   },
   // the red button
-  rec: () => {
+  rec: async () => {
     if (reel.on) return reel.stop(), click()
     if (!take()) return
     voice()
+    // when this is the first thing somebody presses, the sound needs a moment to begin, or the film would have none
+    if (snd && snd.c.state !== 'running') await Promise.race([snd.c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 600))])
+    if (reel.on || paper) return
     if (!reel.start()) return say.soon(t('rec.none'))
     click()
     hands.rumble(0.3, 0.1, 60)
@@ -363,7 +370,7 @@ const titles = () => {
     titles.held = mine
     // a shot that has been got is crossed off; and what would have been one is worth a word while one does not record
     if (got && now - got[1] < 3200) lines.push({ text: '✓ ' + t('want.' + got[0]) })
-    else if (yours && !reel.on && wanted.lost && (wanted.hinted ||= 0) < 260) { wanted.hinted++; lines.push({ text: t(how === 'touch' ? 'hint.wanted.touch' : 'hint.wanted') }) }
+    else if (yours && wanted.word > 0) lines.push({ text: t(how === 'touch' ? 'hint.wanted.touch' : 'hint.wanted') })
     if (yours) {
       if (fresh && !reel.on) lines.push(...(how === 'pad' ? ['walk', 'aim', 'zoom.pad'] : how === 'keys' ? ['walk', 'aim', 'zoom.keys'] : ['touch.walk', 'touch.aim', 'touch.zoom']).map((h) => ({ text: t('hint.' + h) })))
       if (verb) how !== 'touch' && lines.push({ text: t('use.line', { what: verb }), id: 'use' })

@@ -197,7 +197,7 @@ export class Body {
       left -= w
     }
     this.voice = ease(this.voice, Math.max(0, voice), voice > this.voice ? 34 : 20, dt)
-    this.face?.step(dt, lips?.[0], lips?.[1], this.eyes[1], this.voice)
+    this.face?.step(dt, lips?.[0], lips?.[1], this.eyes[1], this.voice, this.glare)
     this.pose(q, hips, eye, dt)
   }
   pose(q, hips, eye, dt) {

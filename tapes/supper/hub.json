@@ -8,7 +8,7 @@
   "hub:type": "Tech demo",
   "hub:genre": "Graphics",
   "hub:tags": "3d, first-person, story, comedy, physics, exploration, touch, gamepad",
-  "hub:controls": "WASD or left stick: walk; mouse or right stick: look; E or Cross: use, take, ask; G or Circle: drop, hold to throw; wheel or L2/R2: zoom; N or Triangle: light",
+  "hub:controls": "WASD or left stick: walk; mouse or right stick: look; E or Cross: use, take, ask; R or Square: record; G or Circle: drop, hold to throw; wheel or L2/R2: zoom; N or Triangle: light",
   "hub:model": "Claude Opus 5.6",
   "hub:effort": "max",
   "hub:harness": "Claude Code",

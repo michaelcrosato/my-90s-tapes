@@ -2,7 +2,7 @@
 
 Three short demos that look like home videos from the early 1990s. You hold the camcorder, and you can go wherever you like with it: turn right round, walk through the place, open what opens, pick things up, hand them over, throw them. Press the red button and it records: what you film can be watched, saved and shared as an ordinary video. The people in front of it look real, and none of them exists.
 
-![Six pictures from tape: Ray at the stove with brandy burning in the pan, Dot watching her pancake turn over in the air, the train driver's granddaughter in front of the locomotive, an open refrigerator at night, the whole kitchen on Sunday morning, and the watchman at midnight](pictures/tapes.jpg)
+![Six pictures from tape: Ray at the stove with brandy burning in the pan, Dot watching her pancake turn over in the air, the train driver's granddaughter in front of the locomotive, an open refrigerator at night, Dot looking straight into the camera from close by, and the watchman at midnight](pictures/tapes.jpg)
 
 | | |
 |---|---|

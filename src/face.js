@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 
 // A face. Every blob of it knows how far it goes when the jaw opens, a corner of the mouth is drawn up, a lid falls: 28 such movements, which are
-// added up here for every picture (make-person/heads.py). What the mouth does while something is said was worked out from the sound beforehand
+// added up here for every picture (make-person/head/). What the mouth does while something is said was worked out from the sound beforehand
 // (tools/voices/lips.py); the lids, the looks and the moods are worked out here.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   ease = (c, t, r, dt) => t + (c - t) * Math.exp(-r * dt),
@@ -65,6 +65,7 @@ export class Face {
     this.t = 0
     this.wink = 1.7
     this.lid = 0
+    this.glare = 0
     this.raise = this.raised = 0
     this.lips = new Float32Array(LIPS.length)
   }
@@ -77,8 +78,9 @@ export class Face {
     const k = this.no[name]
     if (k !== undefined) this.w[k] += v
   }
-  // line: what lips.py wrote down for the line being said, at: how far on it is in seconds; look: how far the eyes are turned up or down; heed: a mood somebody else has asked for
-  step(dt, line, at, look, loud) {
+  // line: what lips.py wrote down for the line being said, at: how far on it is in seconds; look: how far the eyes are turned up or down;
+  // loud: how loud it is; glare: how much of a lamp shines into them
+  step(dt, line, at, look, loud, glare = 0) {
     this.t += dt
     const { w, lips } = this, m = LIPS.length
     w.fill(0)
@@ -106,6 +108,12 @@ export class Face {
     this.put('browInnerUp', (0.26 * this.raised + Math.max(0, stir)) * this.lively)
     this.put('browOuterUpL', 0.32 * this.raised * this.lively)
     this.put('browOuterUpR', (0.26 * this.raised + Math.max(0, -stir)) * this.lively)
+    // in the light of a lamp they shut for a moment, and then they are narrow
+    if (glare > 0.4 && this.glare < 0.1 && this.wink > 0.1) this.wink = 0.06
+    this.glare = ease(this.glare, glare, glare > this.glare ? 7 : 1.6, dt)
+    this.put('eyeSquint', 0.6 * this.glare)
+    this.put('cheekSquint', 0.35 * this.glare)
+    this.put('browDown', 0.4 * this.glare)
     // lids: they go along with the eyes, and shut for a sixth of a second every now and then
     if ((this.wink -= dt) < -0.19) this.wink = 1.0 + 4.4 * Math.abs((Math.sin(this.t * 12.9898) * 43758.5453) % 1) * (line ? 1 : 0.8)
     this.lid = this.wink < 0 ? sm(clamp(Math.min(-this.wink / 0.065, (0.19 + this.wink) / 0.10), 0, 1)) : 0

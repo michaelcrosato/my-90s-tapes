@@ -95,7 +95,6 @@ export class Gait {
     A1.copy(H).addScaledVector(d, far)
     G[f.h].decompose(p, r0, s)
     q.setFromUnitVectors(u.subVectors(K, H).normalize(), v.subVectors(K1, H).normalize())
-    // half of what the foot is turned comes from the hip
     r0.premultiply(q)
     G[f.h].compose(H, r0, ONE)
     G[f.k].decompose(p, r1, s)
@@ -104,7 +103,6 @@ export class Gait {
     G[f.k].compose(K1, r1, ONE)
     G[f.a].decompose(p, r2, s)
     r2.premultiply(q.setFromAxisAngle(UP, f.turn))
-    // a foot that stands lies flat, whatever the recorded one did
     G[f.a].compose(A1, r2, ONE)
     const { J } = this
     L.compose(V(J[f.t * 3] - J[f.a * 3], J[f.t * 3 + 1] - J[f.a * 3 + 1], J[f.t * 3 + 2] - J[f.a * 3 + 2]), local[f.t], ONE)
