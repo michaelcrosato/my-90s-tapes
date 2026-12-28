@@ -10,6 +10,7 @@ const [b64, said] = await S(
       C = new OfflineAudioContext(2, RATE * secs, RATE),
       snd = new D.Sound(BOOK, D.tape, C)
     await snd.voice(D.words)
+    if (D.noises) await snd.bank(D.noises, SOUNDS)
     D.rec.use(device)
     D.sim.cut()
     D.sim.hand(true)
