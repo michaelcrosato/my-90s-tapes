@@ -53,9 +53,9 @@ fn direct(T: texture_2d<f32>, P: vec3f, N: vec3f, own: f32, see: vec3f) -> vec3f
   let K = lt(T, 2); if (K.w * see.y > 0.0) { let L = K.xyz - P; let d2 = dot(L, L); let l = L / sqrt(d2); let c = dot(N, l); let col = lt(T, 3); if (c > -0.2) { E += col.rgb * (K.w * see.y * max(c * 0.88 + 0.12, 0.0) / d2 * smoothstep(col.w - 0.06, col.w + 0.06, l.y) * rods(T, P, L, 0.03, own)); } }
   let F = lt(T, 4); if (F.w * see.z > 0.0) { let L = F.xyz - P; let d2 = dot(L, L) + 0.02 + lt(T, 14).z; let c = dot(N, L) / sqrt(d2); let col = lt(T, 5); if (c > -0.3) { E += col.rgb * (F.w * see.z * max(c * 0.8 + 0.2, 0.0) / d2 * rods(T, P, L, 0.10, own)); } }
   return E; }
-// all of it for the cook
+// all of it for the cook. own: how near a limb may be and still not throw its shadow here. For bare arms that is next to nothing (make-person/arms.mjs), and in a sleeve no sun gets at them
 fn reach(T: texture_2d<f32>, P: vec3f, N: vec3f, ao: f32, own: f32, hand: f32) -> vec3f {
-  let h = clamp((P.y - 0.3) / 0.4, 0.0, 3.999); let j = i32(h); let E = max(mix(round9(T, 3 + j, N), round9(T, 4 + j, N), h - f32(j)), vec3f(0.0)) * ao; return E + direct(T, P, N, own, vec3f(1.0)) + torch(T, P, N, 1.2 * hand); }
+  let h = clamp((P.y - 0.3) / 0.4, 0.0, 3.999); let j = i32(h); let E = max(mix(round9(T, 3 + j, N), round9(T, 4 + j, N), h - f32(j)), vec3f(0.0)) * ao; let sun = select(smoothstep(0.5, 0.95, ao), 1.0, own > 0.02); return E + sun * direct(T, P, N, own, vec3f(1.0)) + torch(T, P, N, 1.2 * hand); }
 // and for whatever is carried about (its line in the table of things: room.js)
 fn round9a(H: texture_2d<f32>, y: i32, n: vec3f) -> vec3f { var c: array<vec3f, 9>; for (var i = 0; i < 9; i++) { c[i] = textureLoad(H, vec2i(8 + i, y), 0).rgb; }
   return max(c[0] + c[1] * n.y + c[2] * n.z + c[3] * n.x + c[4] * n.x * n.y + c[5] * n.y * n.z + c[6] * (3.0 * n.z * n.z - 1.0) + c[7] * n.x * n.z + c[8] * (n.x * n.x - n.y * n.y), vec3f(0.0)); }

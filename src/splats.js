@@ -37,6 +37,29 @@ export async function unpack(gz, meta) {
   }
   return body(c, n, meta, raw.subarray(o))
 }
+// Ten more bones than the skeleton has joints, five for each arm: half of what the upper arm turns, and all of it; a third, two thirds and all of what the
+// forearm turns (body.js, bones). Every blob on an arm hangs on the two it lies between, so skin and sleeves wind along the arm instead of tearing at its joints
+export const TWIST = 55, BONES = 65
+function twisted(c, pos, n, J) {
+  const at = (k) => [J[k * 3], J[k * 3 + 1], J[k * 3 + 2]], arms = [0, 1].map((k) => [[16 + k, 18 + k, [16 + k, TWIST + 5 * k, TWIST + 5 * k + 1]], [18 + k, 20 + k, [18 + k, TWIST + 5 * k + 2, TWIST + 5 * k + 3, TWIST + 5 * k + 4]]]).flat().map(([a, b, line]) => { const p = at(a), d = at(b).map((v, i) => v - p[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return { a, p, d: d.map((v) => v / l), line } })
+  for (let i = 0; i < n; i++) {
+    let on = null
+    for (let k = 0; k < 4; k++) for (const s of arms) if (c.bw[i * 4 + k] && c.bi[i * 4 + k] === s.a) (on ||= []).push([k, s])
+    if (!on) continue
+    const list = []
+    for (let k = 0; k < 4; k++) { const w = c.bw[i * 4 + k]; if (w && !on.some(([q]) => q === k)) list.push([c.bi[i * 4 + k], w]) }
+    for (const [k, { p, d, line }] of on) {
+      const w = c.bw[i * 4 + k], last = line.length - 1, u = Math.min(1, Math.max(0, (pos[i * 3] - p[0]) * d[0] + (pos[i * 3 + 1] - p[1]) * d[1] + (pos[i * 3 + 2] - p[2]) * d[2])) * last, m = Math.min(last - 1, Math.floor(u)), f = u - m
+      if (f < 0.999) list.push([line[m], w * (1 - f)])
+      if (f > 0.001) list.push([line[m + 1], w * f])
+    }
+    list.sort((a, b) => b[1] - a[1])
+    list.length = Math.min(4, list.length)
+    const all = list.reduce((s, v) => s + v[1], 0)
+    let left = 255
+    for (let k = 3; k >= 0; k--) { const v = list[k], w = v ? (k ? Math.round((v[1] / all) * 255) : left) : 0; c.bi[i * 4 + k] = v ? v[0] : 0; c.bw[i * 4 + k] = w; left -= w }
+  }
+}
 const dress = (T, g, c, i) => {
   const q = c.chol, i6 = i * 6
   T[g] = q[i6] | (q[i6 + 1] << 16)                                        // L00 L10
@@ -51,17 +74,19 @@ const rgb = (a, i) => a[i * 3] | (a[i * 3 + 1] << 8) | (a[i * 3 + 2] << 16)
 // somebody made of blobs that hang on a skeleton, four bones each, standing with his arms out
 function body(c, n, meta, rest) {
   const pos = new Float32Array(n * 3), rad = new Float32Array(n), bw = new Float32Array(n * 4), W = 4096, H = Math.ceil(n / 1024), T = new Uint32Array(W * H * 4), F = new Float32Array(T.buffer)
+  for (let i = 0; i < n * 3; i++) pos[i] = (c.pos[i] / 65535 - 0.5) * 2 * meta.box
+  twisted(c, pos, n, meta.J)
   for (let i = 0; i < n; i++) {
     const g = i * 16
-    for (let j = 0; j < 3; j++) pos[i * 3 + j] = F[g + j] = (c.pos[i * 3 + j] / 65535 - 0.5) * 2 * meta.box
+    for (let j = 0; j < 3; j++) F[g + j] = pos[i * 3 + j]
     T[g + 3] = c.bi[i * 4] | (c.bi[i * 4 + 1] << 8) | (c.bi[i * 4 + 2] << 16) | (c.bi[i * 4 + 3] << 24)
     rad[i] = dress(T, g + 4, c, i)
     T[g + 7] = c.a[i] | (rgb(c.c0, i) << 8)
     T[g + 8] = c.bw[i * 4] | (c.bw[i * 4 + 1] << 8) | (c.bw[i * 4 + 2] << 16) | (c.bw[i * 4 + 3] << 24)
     let hand = 0
-    for (let j = 0; j < 4; j++) if (c.bi[i * 4 + j] > 24 || c.bi[i * 4 + j] === 20 || c.bi[i * 4 + j] === 21) hand += c.bw[i * 4 + j]
+    for (let j = 0; j < 4; j++) if ((c.bi[i * 4 + j] > 24 && c.bi[i * 4 + j] < TWIST) || c.bi[i * 4 + j] === 20 || c.bi[i * 4 + j] === 21) hand += c.bw[i * 4 + j]
     T[g + 9] = rgb(c.nor, i) | (Math.min(127, hand >> 1) << 24)
-    T[g + 10] = (c.part ? c.part[i] : 0) | ((c.ao ? c.ao[i] : 255) << 8) // 2 inside the mouth, 3 in the eyes; how open it lies to the light
+    T[g + 10] = (c.part ? c.part[i] : 0) | ((c.ao ? c.ao[i] : 255) << 8) // 2 inside the mouth, 3 in the eyes, 4 skin on an arm; how open it lies to the light
     for (let j = 0; j < 4; j++) bw[i * 4 + j] = c.bw[i * 4 + j] / 255
   }
   const moves = {}
@@ -128,19 +153,19 @@ export function makeSorter(d) {
 
 const COLUMNS = `let l0 = unpack2x16float(b.x); let l1 = unpack2x16float(b.y); let l2 = unpack2x16float(b.z); M0 = vec3f(l0.x, l0.y, l1.y); M1 = vec3f(0.0, l1.x, l2.x); M2 = vec3f(0.0, 0.0, l2.y);`
 // where blob k is: p with last picture's bones, q with this one's
-const BONES = `let bt = vec2i(i32(k & 1023u) * 4, i32(k >> 10u)); let a = textureLoad(bodyT, bt, 0); let b = textureLoad(bodyT, bt + vec2i(1, 0), 0); let e = textureLoad(bodyT, bt + vec2i(2, 0), 0); let face = textureLoad(bones, vec2i(12, 2), 0); let part = e.z & 255u;
+const WHERE = `let bt = vec2i(i32(k & 1023u) * 4, i32(k >> 10u)); let a = textureLoad(bodyT, bt, 0); let b = textureLoad(bodyT, bt + vec2i(1, 0), 0); let e = textureLoad(bodyT, bt + vec2i(2, 0), 0); let face = textureLoad(bones, vec2i(12, 2), 0); let part = e.z & 255u;
   var A0 = vec4f(0.0); var A1 = vec4f(0.0); var A2 = vec4f(0.0); var B0 = vec4f(0.0); var B1 = vec4f(0.0); var B2 = vec4f(0.0); let w = unpack4x8unorm(e.x);
   for (var i = 0; i < 4; i++) { if (w[i] <= 0.0) { continue; } let j = i32((a.w >> (8u * u32(i))) & 255u) * 3; A0 += w[i] * textureLoad(bones, vec2i(j, 0), 0); A1 += w[i] * textureLoad(bones, vec2i(j + 1, 0), 0); A2 += w[i] * textureLoad(bones, vec2i(j + 2, 0), 0); B0 += w[i] * textureLoad(bones, vec2i(j, 1), 0); B1 += w[i] * textureLoad(bones, vec2i(j + 1, 1), 0); B2 += w[i] * textureLoad(bones, vec2i(j + 2, 1), 0); }
   let x = vec4f(bitcast<vec3f>(a.xyz), 1.0); let p = vec3f(dot(A0, x), dot(A1, x), dot(A2, x)); let q = vec3f(dot(B0, x), dot(B1, x), dot(B2, x)); let R = transpose(mat3x3f(B0.xyz, B1.xyz, B2.xyz));`
 const SOMEBODY = `
-  ${BONES} al = f32(b.w & 255u) / 255.0; if (part == 2u) { al *= face.x; if (al < 0.0045) { return o; } } bits = face.z; P = mix(p, q, t); P2 = mix(p, q, t + dT); ${COLUMNS}
+  ${WHERE} al = f32(b.w & 255u) / 255.0; if (part == 2u) { al *= face.x; if (al < 0.0045) { return o; } } bits = face.z; P = mix(p, q, t); P2 = mix(p, q, t + dT); ${COLUMNS}
   M0 = R * M0; M1 = R * M1; M2 = R * M2; col = textureLoad(lit, vec2i(i32(k & 1023u), i32(k >> 10u)), 0).rgb;`
 // the light on every blob, one dot of a small picture each
 // own: it is not the cook, but somebody with a line in the table of things (room.js)
 const fnLit = (own) => wgslFn(/* wgsl */ `
-fn lit(at: vec2f, n: u32, bodyT: texture_2d<u32>, bones: texture_2d<f32>, T: texture_2d<f32>, ${own ? 'H: texture_2d<f32>, row: i32, ' : ''}tint: vec3f) -> vec4f { let k = u32(at.x) + u32(at.y) * 1024u; if (k >= n) { return vec4f(0.0); } ${BONES}
+fn lit(at: vec2f, n: u32, bodyT: texture_2d<u32>, bones: texture_2d<f32>, T: texture_2d<f32>, ${own ? 'H: texture_2d<f32>, row: i32, ' : ''}tint: vec3f) -> vec4f { let k = u32(at.x) + u32(at.y) * 1024u; if (k >= n) { return vec4f(0.0); } ${WHERE}
   var col = vec3f(vec3u((b.w >> 8u) & 255u, (b.w >> 16u) & 255u, b.w >> 24u)) / 255.0; if (part == 3u) { col = mix(col, textureLoad(bones, vec2i(13, 2), 0).rgb, face.y); } let n0 = unpack4x8snorm(e.y); let N = normalize(R * n0.xyz); let ao = f32((e.z >> 8u) & 255u) / 255.0;
-  let E = ${own ? 'carried(T, H, row, q, N, n0.w) * ao' : 'reach(T, q, N, ao, 0.03, n0.w)'}; return vec4f(enc(dec(col) * tint * E), 1.0); }`, [lib])
+  let E = ${own ? 'carried(T, H, row, q, N, n0.w) * ao' : 'reach(T, q, N, ao, select(0.03, mix(0.008, 0.03, n0.w), part == 4u), n0.w)'}; return vec4f(enc(dec(col) * tint * E), 1.0); }`, [lib])
 // a blob of a place, two dots of its picture each: where it is and how it is turned; how long it is three ways, how dense it is, and its colour (yard.js)
 export const SCENERY = 2048
 export const axes = wgsl(/* wgsl */ `

@@ -1,24 +1,27 @@
 import * as THREE from 'three/webgpu'
-import { Cook, L, sm, isFlat } from './cook.js'
+import { Cook, L, sm, isFlat, hold } from './cook.js'
 
 // Whoever holds the camera has a hand free: the left one, the right one is in the strap. It hangs on an arm like the cooks' and does what
 // they do, reach, take, carry, only that the shoulder goes where the camera goes.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), ONE = V(1, 1, 1), UP = V(0, 1, 0), M4 = () => new THREE.Matrix4(), clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+// what has something written on its front
+const FRONT = /soup|beans|sardines|tea|jam|cleaner|vhs|album|photo|wine|ketchup|mustard|juice|pickles|butter|peas|icecream|milk|beer|cola|news|syrup|flour/
 const ease = (c, t, r, dt) => t + (c - t) * Math.exp(-r * dt)
 const blend = (A, B, k) => { const p = V(), q = Q(), s = V(), p1 = V(), q1 = Q(); A.decompose(p, q, s); B.decompose(p1, q1, s); return M4().compose(p.lerp(p1, k), q.slerp(q1, k), ONE) }
 
 export class You extends Cook {
   constructor(d, room, things) {
-    super(d, { listen: [['none', 0]], talk: [], wide: 0, gaze: [0, 0], jaw: 0 }, room, things)
+    super(d, { listen: [['none', 0]], talk: [], wide: 0, gaze: [0, 0], jaw: 0, elbows: 0.75 }, room, things)
     this.what = things // all of it, doors too
     this.mine = null // what is in it
     this.spin = [0, 0] // how it has been turned to look at
+    this.round0 = 0 // and which way round it was taken
     this.near = 0 // held up before the lens, 0 to 1
     this.pull = 1 // how far out it is held, of an arm's length
     this.dt = 1 / 60
+    this.quick = 3 // how fast its elbow finds its place: nobody films that
     this.eye = V()
     this.yaw = this.pitch = 0
-    this.hands[L].out = 0.9
   }
   start() {
     super.start([0, 0], 0)
@@ -73,13 +76,22 @@ export class You extends Cook {
     return n
   }
   // ---------------------------------------------------------------- how it takes hold of things
-  // It is a left hand: with the thumb up its palm looks to the right, and with the thumb to the right it looks down.
+  // from where it comes, seen from the thing: from the left, from below, and from here
+  get from() {
+    return this.ahead.multiplyScalar(-0.5).addScaledVector(this.right, -0.62).addScaledVector(UP, -0.35).normalize()
+  }
+  // a handle: which way it runs and how thick it is
   door(d) {
-    const p = d.handle, on = V(...d.out).applyMatrix4(M4().extractRotation(d.M)).negate(), side = this.right
-    if (/fridge|micro|hall/.test(d.snd)) return this.grasp(L, p, UP, side.addScaledVector(on, 0.25), 0.3, 0.026)
-    if (d.snd === 'chair') return this.grasp(L, p, side, V(0, -1, 0).addScaledVector(on, 0.3), 0.1, 0.02)
-    if (d.kind === 'turn') return this.grasp(L, p, side.addScaledVector(UP, 0.35), on.addScaledVector(UP, -0.7), 0.1, 0.018)
-    return this.grasp(L, p, side, on.addScaledVector(UP, -0.55), 0.1, 0.024)
+    const p = d.handle, on = V(...d.out).applyMatrix4(M4().extractRotation(d.M)), side = V().crossVectors(UP, d.snd === 'chair' ? V(...d.axis) : on).normalize(), bar = (r, a, wide = 2.6) => [a, a.clone().negate()].flatMap((a) => this.round(L, hold('carry', r), p, a, on.clone().negate(), wide, 13))
+    if (/fridge|micro/.test(d.snd)) return this.best(L, bar(0.011, UP.clone(), 3.2))
+    if (d.snd === 'chair') return this.best(L, bar(0.014, side))
+    if (d.snd === 'door') return this.best(L, this.knob(p, on, side, hold('ball', 0.036)))
+    if (d.kind === 'turn') return this.best(L, this.knob(p, on, side, hold('tips', 0.012)))
+    return this.best(L, bar(0.008, side))
+  }
+  // something without a direction of its own, on a wall that looks to `on`: from all round, and more or less straight at it
+  knob(p, on, side, g) {
+    return Array.from({ length: 12 }, (_, k) => side.clone().applyAxisAngle(on, (k * Math.PI) / 6)).flatMap((a) => [0, 0.4, 0.8].map((t) => this.grasp(L, g, p, a, on.clone().negate().applyAxisAngle(a, -t))))
   }
   // where whatever is in the hand is kept: low on the left, or, to look at it, before the lens
   keep(o) {
@@ -89,7 +101,7 @@ export class You extends Cook {
     const free = this.space(at, o), far = at.distanceTo(this.eye), k1 = clamp(free / far, 0.5, 1)
     this.pull = ease(this.pull, k1, k1 < this.pull ? 14 : 5, this.dt)
     at.sub(this.eye).multiplyScalar(this.pull).add(this.eye)
-    const q = Q().setFromEuler(new THREE.Euler((flat ? 0.85 : 0.10) + this.pitch * (0.25 + 0.75 * k) + this.spin[1], -this.yaw + 0.22 * (1 - k) + this.spin[0], 0, 'YXZ'))
+    const q = Q().setFromEuler(new THREE.Euler((flat ? 0.85 : 0.10) + this.pitch * (0.25 + 0.75 * k) + this.spin[1], -this.yaw + 0.22 * (1 - k) + this.spin[0] + this.round0, 0, 'YXZ'))
     // a torch points where one looks, and is only turned round to be looked at itself
     if (o.lens) q.multiply(Q().setFromAxisAngle(UP, 1.75)).slerp(Q().setFromEuler(new THREE.Euler(-0.95 * this.pitch - 0.03, Math.PI - this.yaw - 0.06, 0, 'YXZ')), 1 - k)
     return M4().compose(at.sub(o.c.clone().applyQuaternion(q)), q, ONE)
@@ -99,18 +111,41 @@ export class You extends Cook {
     const d = at.clone().sub(this.eye), far = d.length(), r = 0.42 * o.size.length(), h = this.what.solid.ray(this.eye.toArray(), d.divideScalar(far).toArray(), far + r, o)
     return h ? Math.max(0.05, h.t - r) : 9
   }
-  // the hand goes round whatever it holds, not the other way about: so that has its front to the lens, and the hand comes from the left
+  // The thing goes where it is wanted, and the hand along with it: this.rel, how it sits in the hand
   bring() {}
-  *have(o, M, s) {
-    const h = this.hands[L]
+  *have(o, M, s, to) {
+    const h = this.hands[L], G = M4(), p = V(), q = Q(), p1 = V(), q1 = Q(), from = this.rel, k = V()
     h.to = null
     for (let c = 0; c < s; ) {
       c += yield
-      o.M.copy(M(Math.min(c, s), Math.min(1, c / s)))
-      const g = this.around(o)
-      h.p.copy(g.p)
-      h.q.copy(g.q)
+      const u = Math.min(1, c / s)
+      o.M.copy(M(Math.min(c, s), u))
+      // on the way it may be turned in the hand until that sits well
+      if (to) { from.decompose(p, q, k); to.decompose(p1, q1, k); this.rel = M4().compose(p.lerp(p1, sm(u)), q.slerp(q1, sm(u)), ONE) }
+      G.multiplyMatrices(o.M, this.rel).decompose(h.p, h.q, k)
     }
+  }
+  // Holds it there; and takes hold of it another way when that has become uncomfortable: close to a wall, or looking far up or down
+  *holds(o) {
+    const h = this.hands[L], at = () => this.keep(o)
+    for (;;) {
+      yield* this.have(o, at, 0.5)
+      if (this.strain(L, h) < 1.6) continue
+      const now = h.limb.least, w = this.sits(o, at(), true)
+      if (w.least > now - 0.9) continue
+      this.run(this.shape(L, w.g.shape, 0.3), 'fingers')
+      h.from = w.g.from
+      yield* this.have(o, at, 0.35, w.rel)
+    }
+  }
+  // the best way to hold o once it is where M has it; free: up in the air
+  sits(o, M, free) {
+    const was = o.M.clone()
+    o.M.copy(M)
+    const w = this.best(L, this.ways(o, L, this.from, free))
+    o.M.copy(was)
+    w.rel = M.clone().invert().multiply(M4().compose(w.p, w.q, ONE))
+    return w
   }
   // holds it out to somebody, until it is taken
   *offer(at) {
@@ -127,35 +162,56 @@ export class You extends Cook {
     this.run(gen, 'act')
   }
   *use(d, to) {
-    if (!this.mine) yield* this.reach(L, () => this.door(d), d.snd === 'cupboard' || d.snd === 'door' ? 'pinch' : 'rod', 0.3, 0.02)
+    if (!this.mine) {
+      const way = this.door(d), off = way.p.clone().sub(d.handle), back = Q().setFromRotationMatrix(d.M).invert(), q = Q(), g = { p: V(), q: Q() }
+      yield* this.reach(L, this.along(way, d.M), 0.34, 0.02)
+      // it swings, and the hand turns on its handle: by a third as much
+      this.hands[L].to = () => { q.setFromRotationMatrix(d.M).multiply(back).slerp(Q(), 0.66); g.p.copy(off).applyQuaternion(q).add(d.handle); g.q.copy(q).multiply(way.q); return g }
+    }
     this.what.toggle(d.name, to)
     if (this.mine) return
     yield* this.wait(d.kind === 'slide' ? 0.42 : 0.34)
-    this.run(this.rest(L, 0.42), 'arm')
+    this.run(this.rest(L, 0.5), 'arm')
   }
   // a switch, a knob, a button. at: where, dir: which way it is pushed
   *press(at, dir, done) {
     const back = V(...dir).normalize(), p = V(...at)
     if (!this.mine) {
-      const to = (k) => () => this.grasp(L, p.clone().addScaledVector(back, -k), this.right, back.clone().addScaledVector(UP, -0.25), 0.05, 0.03)
-      yield* this.reach(L, to(0.05), 'point', 0.28, 0.02)
-      yield* this.reach(L, to(0.012), 'point', 0.09, 0)
+      // the tip of the first finger goes there, and the hand stands however that is easiest
+      const tip = this.tip(L, 0, 'point'), ways = [-0.45, -0.25, -0.05, 0.15].flatMap((t) => [-0.4, 0, 0.5, 1.0].map((r) => {
+        const f = back.clone().addScaledVector(UP, t).normalize(), z = f.clone().cross(UP).normalize(), q = Q().setFromRotationMatrix(M4().makeBasis(f, z.clone().cross(f), z)).multiply(Q().setFromAxisAngle(V(1, 0, 0), r))
+        return { q, p: p.clone().sub(tip.clone().applyQuaternion(q)) }
+      })), way = this.best(L, ways), to = (k) => () => ({ q: way.q, p: way.p.clone().addScaledVector(back, -k), from: V(0.04, 0.01, 0) })
+      yield* this.reach(L, to(0.045), 0.3, 0.02, 'point')
+      yield* this.reach(L, to(0), 0.09, 0, 'point')
     }
     done()
     if (this.mine) return
     yield* this.wait(0.12)
-    this.run(this.rest(L, 0.4), 'arm')
+    this.run(this.rest(L, 0.45), 'arm')
   }
   *take(o) {
-    const g = this.around(o).grip
-    yield* this.reach(L, () => this.around(o), g, 0.32, 0.035)
+    const way = this.sits(o, o.M)
+    yield* this.reach(L, this.along(way, o.M), 0.36, 0.035)
     this.what.lift(o)
+    this.rel = way.rel
     o.held = { by: this }
     this.mine = o
     this.what.event('take:' + o.snd, 1, o.middle(V()))
-    const M0 = o.M.clone()
-    yield* this.have(o, (t, k) => blend(M0, this.keep(o), sm(k)), 0.42)
-    this.run(this.have(o, () => this.keep(o), 1e9), 'hold')
+    // what has no front is held the way round that suits the hand
+    let then = null
+    for (const t of FRONT.test(o.kind) || o.lens ? [0] : [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]) {
+      this.round0 = t
+      const w = this.sits(o, this.keep(o), true)
+      w.least += 0.06 * Math.abs(t)
+      if (!then || w.least < then.least) { then = w; then.round = t }
+    }
+    this.round0 = then.round
+    const M0 = o.M.clone(), h = this.hands[L]
+    this.run(this.shape(L, then.g.shape, 0.3), 'fingers')
+    h.from = then.g.from
+    yield* this.have(o, (t, k) => blend(M0, this.keep(o), sm(k)), 0.45, then.rel)
+    this.run(this.holds(o), 'hold')
   }
   let(o, v, w) {
     this.stop('hold')
@@ -169,8 +225,11 @@ export class You extends Cook {
   // puts it down there, the way it stood
   *put(at, turn = -this.yaw) {
     const o = this.mine, M0 = o.M.clone(), M1 = M4().makeRotationY(turn).setPosition(V(...at).sub(V(o.c.x, o.lo[1] - 0.004, o.c.z).applyAxisAngle(UP, turn)))
+    // (and the hand not under it)
+    const down = this.sits(o, M1)
     this.stop('hold')
-    yield* this.have(o, (t, k) => { const M = blend(M0, M1, sm(k)); M.elements[13] += 0.05 * Math.sin(Math.PI * k) * (1 - k); return M }, 0.38)
+    this.run(this.shape(L, down.g.shape, 0.3), 'fingers')
+    yield* this.have(o, (t, k) => { const M = blend(M0, M1, sm(k)); M.elements[13] += 0.05 * Math.sin(Math.PI * k) * (1 - k); return M }, 0.38, down.rel)
     this.let(o)
     o.loose = 0
     this.what.event('put:' + o.snd, 1, V(...at))

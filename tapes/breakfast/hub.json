@@ -17,5 +17,10 @@
   "hub:play-start": "1",
   "hub:dualsense": "light bar, adaptive triggers, haptics, motion, speaker"
  },
- "place": "kitchen"
+ "place": "kitchen",
+ "label": [
+  "Breakfast",
+  "Oct 17 ’93",
+  "T-160"
+ ]
 }

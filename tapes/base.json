@@ -41,6 +41,7 @@
   "menu.set": "Settings",
   "menu.keys": "Controls",
   "menu.about": "How it works",
+  "menu.tapes": "The other tapes",
   "set.sound": "Sound",
   "set.words": "Subtitles",
   "set.shake": "Camera shake",
@@ -156,7 +157,8 @@
   "hint.spin": "“It” is the thing in the hand: turns it round to see it from all sides.",
   "hint.back": "The thing in the hand, back down out of the picture.",
   "pad.drop": "A button on a phone: lets go of what is in the hand, or throws it.",
-  "do.ask": "“Brackets” are the four white corners a camera draws round what it is focused on."
+  "do.ask": "“Brackets” are the four white corners a camera draws round what it is focused on.",
+  "menu.tapes": "Goes back to the menu with all three videotapes. Only there when the tape is part of the set"
  },
  "max": {
   "pad.menu": 9,

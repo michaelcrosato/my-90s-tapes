@@ -38,7 +38,14 @@ export class Hands {
   // on: what the page does with it (app.js)
   constructor(D, stage, on) {
     Object.assign(this, { D, stage, on })
-    this.last = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'
+    // what is in the hands: from the menu of the set it comes along, and goes back there
+    let was = null
+    try {
+      was = { pad: 'pad', touch: 'touch', keys: 'keys', mouse: 'keys' }[sessionStorage.getItem('tapes:hand')]
+    } catch {
+      /* nothing is kept here */
+    }
+    this.last = was || (matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys')
     this.found = PS // what the controller says it is
     this.key = {}
     this.was = {} // the buttons that were down a moment ago, for every pad
@@ -60,6 +67,11 @@ export class Hands {
   use(what) {
     if (this.last === what) return
     this.last = what
+    try {
+      sessionStorage.setItem('tapes:hand', what)
+    } catch {
+      /* as above */
+    }
     this.on.changed()
   }
   // the scene has changed: what is still held down belongs to the one before

@@ -13,7 +13,12 @@ const $ = (s) => document.querySelector(s),
   q = new URLSearchParams(location.hash.slice(1)),
   bare = new URLSearchParams(location.search).has('noui'), // nothing on the picture but what the camcorder has recorded
   coarse = matchMedia('(pointer: coarse)').matches,
+  home = $('meta[name="tapes:home"]')?.content, // the menu all three hang on, if this page belongs to the set
   hub = () => globalThis.AIHubSettings // the volumes of 52in1, when the page is open there
+const leave = () => {
+  document.body.append(Object.assign(document.createElement('div'), { id: 'gone' }))
+  setTimeout(() => (location.href = home.replace('#', location.search + '#')), 60)
+}
 const LEVELS = [1, 2, 3, 4, 6, 8, 12, 16] // exposures per picture
 // two of the buttons do what suits the tape; what they are called there
 const called = (id) => tape.names?.[id] || id
@@ -46,6 +51,12 @@ const say = (h, p) => {
   b.textContent = p
   a.dir = b.dir = dir
   $('#msg').replaceChildren(a, b)
+  if (home) {
+    const c = document.createElement('button')
+    c.textContent = t('menu.tapes')
+    c.onclick = leave
+    $('#msg').append(c)
+  }
   $('#msg').hidden = false
   $('#load').hidden = true
 }
@@ -429,6 +440,8 @@ const bytes = (id) => {
     apply,
     full,
     read,
+    home,
+    leave,
     tiltable,
     tilts,
     tilt: () => {

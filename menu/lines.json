@@ -1,0 +1,30 @@
+{
+ "lines": {
+  "about": "Three home videos from the early 1990s. The people in them look real, and none of them exists. You hold the camera.",
+  "supper.when": "Saturday night, 1993",
+  "supper.about": "Ray cooks a steak and sets fire to the pan. Raid the refrigerator, throw a loaf, film yourself on television.",
+  "breakfast.when": "Sunday morning, 1993",
+  "breakfast.about": "Dot flips pancakes under the soot her son left on the ceiling. Bring her the butter, and answer the phone.",
+  "interview.when": "A rail yard, 1991",
+  "interview.about": "A watchman, and an old engine that starts up by itself. Climb it, throw a stone at it, come back at midnight.",
+  "choose": "Choose",
+  "made": "How they’re made"
+ },
+ "notes": {
+  "about": "Under the title. ‘You’ is the player, who films in all three",
+  "supper.about": "What one can do in it: take food out of the refrigerator, throw a loaf of bread, point the camcorder at a television that shows what it films",
+  "breakfast.about": "Dot is Ray's mother, about seventy. The soot is from the night before",
+  "interview.about": "The engine is a diesel locomotive",
+  "choose": "Next to a pair of arrow keys: move through the list. One word",
+  "made": "A link to the source on GitHub"
+ },
+ "max": {
+  "choose": 12,
+  "made": 26
+ },
+ "names": [
+  "Ray",
+  "Dot"
+ ],
+ "brief": "The menu of three short tech demos that look like home videotapes from the early 1990s. One picks a videocassette and plays it, and is then the one who holds the camcorder. The tapes themselves are warm, dry and funny. Address the player politely, as the tapes' own menus do. Keep every line as short as the English: it stands beside a moving picture, and on a phone under it. The cassettes' own labels are written by hand in English and stay that way."
+}

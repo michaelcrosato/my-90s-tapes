@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 export async function world(TAPE = process.env.TAPE || 'breakfast') {
   globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) }
-  const r = await build({ stdin: { contents: `export { unpack } from './src/splats.js'; export { Light } from './src/light.js'; export { Room } from './src/room.js'; export { Yard } from './src/yard.js'; export { Things } from './src/things.js'; export { Sim } from './src/sim.js'; export { Cook } from './src/cook.js'; export { You } from './src/you.js'; export { default as tape } from './tapes/${TAPE}/tape.js'`, resolveDir: root }, bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'error' })
+  const r = await build({ stdin: { contents: `export { unpack } from './src/splats.js'; export { Light } from './src/light.js'; export { Room } from './src/room.js'; export { Yard } from './src/yard.js'; export { Things } from './src/things.js'; export { Sim } from './src/sim.js'; export { Cook } from './src/cook.js'; export { You } from './src/you.js'; export { hold } from './src/hold.js'; export { default as tape } from './tapes/${TAPE}/tape.js'`, resolveDir: root }, bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'error' })
   fs.mkdirSync(root + '.build', { recursive: true })
   const f = root + '.build/play.mjs'
   fs.writeFileSync(f, r.outputFiles[0].text)
@@ -20,7 +20,7 @@ export async function world(TAPE = process.env.TAPE || 'breakfast') {
     people[n] = new M.Cook(b, tape.manners?.[n] || tape.manner, room, things)
   }
   const you = new M.You(await M.unpack(...get('hand')), room, things), sim = new M.Sim(tape, people, book, light, room, things, you)
-  const D = { sim, things, room, people, you, tape, light, book, get who() { return sim.who } }
+  const D = { sim, things, room, people, you, tape, light, book, hold: M.hold, get who() { return sim.who } }
   D.go = (s) => { for (let i = 0; i < s * 60; i++) { sim.idle = 0; sim.step(1 / 60) } }
   D.at = (x, y, z, yaw, pitch) => { sim.hand(true); sim.eye = [x, y, z]; sim.yaw = (yaw * Math.PI) / 180; sim.pitch = (pitch * Math.PI) / 180; sim.vy = sim.vp = sim.ty = sim.tp = 0; sim.mx = sim.mz = sim.my = 0 }
   // looks at a point

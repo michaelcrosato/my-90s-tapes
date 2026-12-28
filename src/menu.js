@@ -40,6 +40,8 @@ export class Menu {
         { id: 'set', label: t('menu.set'), press: () => this.show('set') },
         { id: 'keys', label: t('menu.keys'), press: () => on.read('keys') },
         { id: 'about', label: t('menu.about'), press: () => on.read('about') },
+        // where all three lie, when this is one of them
+        ...(on.home ? [{ id: 'tapes', label: t('menu.tapes'), press: on.leave }] : []),
       ]
     return [
       { id: 'sound', label: t('set.sound'), value: bars(set.sound), turns: true, turn: (by) => step('sound', by) },

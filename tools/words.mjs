@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('../', import.meta.url)),
     ru: /\p{Script=Cyrillic}/u,
   }
 let bad = 0
-for (const tape of ['interview', 'supper', 'breakfast']) {
+for (const tape of ['interview', 'supper', 'breakfast', 'menu']) {
 const { lines: { lines, notes, max, names, brief }, translations } = words(tape)
 const tell = (ok, what, more = '') => {
   if (!ok) bad++
@@ -31,13 +31,14 @@ const forms = (v) => (typeof v === 'string' ? { other: v } : v),
 const odd = Object.keys(lines).filter((id) => !/^[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(id))
 tell(!odd.length && [...Object.keys(notes), ...Object.keys(max)].every((id) => id in lines), 'the ids are in order', odd.join(' '))
 tell(brief.length > 200 && names.length > 0, 'translators have a brief and the names')
-const source = [...fs.readdirSync(root + 'src').map((f) => 'src/' + f), `tapes/${tape}/tape.js`]
+const source = (tape === 'menu' ? ['menu/page.js', 'menu/page.html'] : [...fs.readdirSync(root + 'src').map((f) => 'src/' + f), `tapes/${tape}/tape.js`])
   .filter((f) => /\.(js|html)$/.test(f))
   .map((f) => fs.readFileSync(root + f, 'utf8'))
   .join('\n')
 // many ids are put together while the game runs, so a line counts as used if the code names it, or where it begins
 const unused = Object.keys(lines).filter((id) => {
   const part = id.split('.')
+  if (tape === 'menu' && /^(supper|breakfast|interview)\.(when|about)$/.test(id)) return false // menu/page.js asks for them by the tape that is chosen
   return (
     !source.includes(`'${id}'`) &&
     !source.includes(`"${id}"`) &&
@@ -91,5 +92,5 @@ for (const code of LANGUAGES) {
   )
 }
 }
-console.log(bad ? `✗ ${bad} of them went wrong` : 'words: all three tapes in ten languages, all there')
+console.log(bad ? `✗ ${bad} of them went wrong` : 'words: all three tapes and their menu in ten languages, all there')
 process.exit(bad ? 1 : 0)

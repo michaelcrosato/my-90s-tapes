@@ -1,15 +1,16 @@
 import * as THREE from 'three/webgpu'
-import { L, R, sm } from '../../src/cook.js'
+import { L, R, sm, hold } from '../../src/cook.js'
 
 // Saturday night: Ray and a very hot pan.
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0), one = V(1, 1, 1), M4 = () => new THREE.Matrix4(), E = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'))
 export const TOP = 0.985, HOB = [-0.36, TOP + 0.044, 0.76], ALARM = [-0.95, 3.2, 1.55]
-const PAN = -1.78, BOTTLE = [-0.615, TOP, 1.045], BOARD = [-0.69, TOP + 0.009, 1.21], TONGS = [-0.655, TOP + 0.022, 0.945]
+const PAN = -2.5, BOTTLE = [-0.615, TOP, 1.045], BOARD = [-0.69, TOP + 0.009, 1.21], TONGS = [-0.655, TOP + 0.022, 0.945]
 // a positive tilt shows the pan to whoever stands across the island
 export const panAt = (x = 0, y = 0, z = 0, tilt = 0, side = 0, turn = 0) => M4().compose(V(HOB[0] + x, HOB[1] + y, HOB[2] + z), E(side, turn, -tilt).multiply(Q().setFromAxisAngle(UP, PAN)), one)
 const blend = (A, B, k) => { const p = V(0, 0, 0), q = Q(), s = V(1, 1, 1), p1 = p.clone(), q1 = Q(); A.decompose(p, q, s); B.decompose(p1, q1, s); return M4().compose(p.lerp(p1, k), q.slerp(q1, k), one) }
-const handle = (M, along = 0.275) => ({ at: V(0, 0.061, along).applyMatrix4(M), a: V(0, 0.02, -1).transformDirection(M), up: V(0, 1, 0).transformDirection(M) })
-const panGrip = (c, M) => { const h = handle(M); return c.grasp(L, h.at, h.a, V(0, 0.35, 0.86).addScaledVector(h.up, -0.35), 0.62, 0.024) }
+const SHOWN = panAt(0.07, 0.14, 0.01, 0.65, -0.23, 0.08)
+// the handle of the pan: the thumb towards the pan, and turned about it whichever way the wrist likes, on the hob and held up
+const panWays = (c) => { const { M } = c.things.pan; return c.round(L, hold('slant', 0.011), V(0, 0.061, 0.262).applyMatrix4(M), V(0, 0.02, -1).transformDirection(M), UP.clone().negate(), 5.2, 27) }
 
 export function setup(c) {
   c.thing('pan', V(...HOB), Q().setFromAxisAngle(UP, PAN))
@@ -33,10 +34,12 @@ export function steakStep(c) {
   const k = c.steak, T = c.things
   if (k.on) T.steak.M.multiplyMatrices(T.pan.M, M4().compose(V(k.slide, 0.0205, k.slide * 0.4), Q().setFromEuler(new THREE.Euler(k.side ? Math.PI : 0, k.turn, 0, 'YXZ')), one))
 }
-// tip: where the ends of the tongs are; d: from there to the hand
-const tongM = (tip, d, roll = 0) => { const z = d.clone().normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x); return M4().compose(tip.clone().addScaledVector(z, 0.235), Q().setFromRotationMatrix(M4().makeBasis(x, y, z)).multiply(Q().setFromAxisAngle(V(0, 0, 1), roll)), one) }
-const tongGrip = (c, M) => { const z = V(0, 0, 1).transformDirection(M), y = V(0, 1, 0).transformDirection(M); return c.grasp(R, V(0, 0, -0.085).applyMatrix4(M), z.negate(), y.multiplyScalar(-1).applyAxisAngle(z, 0.5), 0.35, 0.022) }
-const TIP = (x, y, z) => V(HOB[0] + x, HOB[1] + y, HOB[2] + z), OVER = V(-0.62, 0.66, 0.34)
+// tip: where the ends of the tongs are; d: from there to the hand; roll: how far he turns them about themselves
+const tongM = (tip, d, roll = 1.1) => { const z = d.clone().normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x); return M4().compose(tip.clone().addScaledVector(z, 0.235), Q().setFromRotationMatrix(M4().makeBasis(x, y, z)).multiply(Q().setFromAxisAngle(V(0, 0, 1), roll)), one) }
+// they lie along the fingers, one leg on two of them and the other under the thumb, and the hand opens and shuts with them
+const spread = (c) => hold('tongs', 0.012 + 0.17 * Math.sin(c.tongs.open))
+const tongGrip = (c, M) => c.grasp(R, spread(c), V(0, 0, -0.107).applyMatrix4(M), V(0, 1, 0).transformDirection(M), V(-1, 0, 0).transformDirection(M))
+const TIP = (x, y, z) => V(HOB[0] + x, HOB[1] + y, HOB[2] + z), OVER = V(-0.85, 0.35, 0.42)
 function* tongsTo(c, M, s, open) {
   const a = c.tongs.M.clone(), o = c.tongs.open, h = c.hands[R], back = c.tongs.held.clone().invert(), G = M4()
   h.to = null
@@ -45,23 +48,23 @@ function* tongsTo(c, M, s, open) {
     const k = sm(t / s)
     G.multiplyMatrices(typeof M === 'function' ? M(t, k) : blend(a, M, k), back).decompose(h.p, h.q, V(1, 1, 1))
     if (open !== undefined) c.tongs.open = o + (open - o) * k
+    h.grip.set(spread(c).shape)
   }
 }
 function* takeTongs(c) {
   if (c.tongs.held) return
-  yield* c.reach(R, () => tongGrip(c, c.tongs.M), 'pinch', 0.6, 0.06)
+  yield* c.reach(R, () => tongGrip(c, c.tongs.M), 0.65, 0.07)
   const h = c.hands[R]
   c.tongs.held = M4().compose(h.p, h.q, one).invert().multiply(c.tongs.M)
 }
 function* leaveTongs(c) {
   if (!c.tongs.held) return
-  yield* tongsTo(c, M4().compose(V(...TONGS), E(0, -1.5, 0), one), 0.5, 0.05)
+  yield* tongsTo(c, M4().compose(V(...TONGS), E(0, -1.5, 0), one), 0.55, 0.05)
   c.tongs.held = null
 }
 function* takePan(c) {
   if (c.things.pan.held) return
-  yield* c.reach(L, () => panGrip(c, c.things.pan.M), 'fist', 0.7, 0.05)
-  c.hold(L, 'pan')
+  yield* c.take(L, 'pan', panWays(c), 0.7, 0.05, [SHOWN])
 }
 // what he does all evening: shakes the pan, pushes the meat about a little, waits
 export function* tend(c) {
@@ -79,8 +82,8 @@ export function* tend(c) {
   })(), 'left')
   yield* takeTongs(c)
   for (;;) {
-    yield* tongsTo(c, tongM(TIP(-0.09, 0.15, 0.13), OVER), 0.8, 0.13)
-    yield* tongsTo(c, (t) => tongM(TIP(-0.09 + 0.008 * Math.sin(t * 1.3), 0.15 + 0.008 * Math.sin(t * 1.9), 0.13), OVER), 1.6 + 2.2 * Math.random())
+    yield* tongsTo(c, tongM(TIP(-0.08, 0.10, 0.10), OVER), 0.8, 0.13)
+    yield* tongsTo(c, (t) => tongM(TIP(-0.08 + 0.008 * Math.sin(t * 1.3), 0.10 + 0.008 * Math.sin(t * 1.9), 0.10), OVER), 1.6 + 2.2 * Math.random())
     // a poke
     yield* tongsTo(c, tongM(TIP(-0.03, 0.042, 0.03), OVER), 0.5, 0.05)
     c.sizzle = 1.5
@@ -97,7 +100,7 @@ export function* turn(c) {
   c.run(takePan(c), 'left')
   const k = c.steak, edge = V(-0.004, 0.030, 0.044)
   yield* tongsTo(c, tongM(TIP(edge.x, 0.11, edge.z), OVER), 0.45, 0.17)
-  yield* tongsTo(c, tongM(TIP(edge.x, edge.y, edge.z), OVER, 0), 0.3, 0.17)
+  yield* tongsTo(c, tongM(TIP(edge.x, edge.y, edge.z), OVER), 0.3, 0.17)
   yield* tongsTo(c, tongM(TIP(edge.x, edge.y, edge.z - 0.012), OVER), 0.18, 0.055)
   // up, over, and down on the other side: the meat hangs on the tongs
   const S0 = c.things.steak.M.clone(), T0 = c.tongs.M.clone(), rel = T0.clone().invert().multiply(S0)
@@ -122,7 +125,7 @@ export function* turn(c) {
   c.sizzle = 2.4
   c.smoke = 1
   c.sound('sizzle', 1)
-  yield* tongsTo(c, tongM(TIP(-0.09, 0.15, 0.13), OVER), 0.5, 0.15)
+  yield* tongsTo(c, tongM(TIP(-0.08, 0.11, 0.11), OVER), 0.5, 0.15)
   yield* c.wait(0.9)
   c.sizzle = 1.2
 }
@@ -133,11 +136,12 @@ export function* flambe(c) {
   yield* leaveTongs(c)
   c.sees = 'pan'
   c.lean = [0.06, 0.05, 0]
-  const at = (y) => V(BOTTLE[0], TOP + y, BOTTLE[2]), stand = () => c.grasp(R, V(0, 0.165, 0).applyMatrix4(c.things.bottle.M), UP.clone().transformDirection(c.things.bottle.M), V(0.55, 0, -0.84), 0.12, 0.034)
-  yield* c.reach(R, stand, 'neck', 0.62, 0.06)
+  const at = (y) => V(BOTTLE[0], TOP + y, BOTTLE[2]), { M } = c.things.bottle, tips = (x, y, z, d) => M4().compose(V(HOB[0] + x, HOB[1] + y, HOB[2] + z), Q().setFromUnitVectors(UP, V(...d).normalize()), one)
+  // round its belly, and on the way it turns in the hand's favour
+  const M0 = M.clone(), way = c.best(R, c.round(R, hold('bar', 0.037), V(0, 0.115, 0).applyMatrix4(M), UP, V(0.55, 0, -0.84), 3.6, 19)), near = c.spun(R, way, M0, tips(-0.16, 0.23, 0.27, [0.08, 0.80, -0.55])), over = c.spun(R, way, M0, tips(-0.10, 0.23, 0.27, [0.08, -0.30, -0.95]))
+  yield* c.reach(R, c.along(way, M), 0.75, V(-0.14, 0.04, 0)) // (round behind it)
   c.hold(R, 'bottle')
   c.sound('glass')
-  const M0 = c.things.bottle.M.clone(), over = M4().compose(V(HOB[0] - 0.245, HOB[1] + 0.285, HOB[2] + 0.13), Q().setFromUnitVectors(UP, V(0.86, -0.34, -0.30).normalize()), one), near = M4().compose(V(HOB[0] - 0.25, HOB[1] + 0.30, HOB[2] + 0.15), Q().setFromUnitVectors(UP, V(0.80, 0.50, -0.28).normalize()), one)
   yield* c.carry('bottle', (t, k) => blend(M0, near, sm(k)), 0.7)
   yield* c.carry('bottle', (t, k) => blend(near, over, sm(k)), 0.28)
   c.pour = 1
@@ -172,10 +176,10 @@ export function* show(c) {
   c.sees = 'pan'
   c.sizzle = 0.3
   c.lean = [0.20, 0.05, 0]
-  const there = panAt(0.16, 0.23, -0.15, 0.72, 0.03, 0.16)
+  const there = SHOWN
   c.run((function* () { yield* c.wait(0.9); c.sees = null })(), 'eyes')
   yield* c.carry('pan', (t, k) => blend(panAt(), there, sm(k)), 1.1)
-  yield* c.carry('pan', (t) => blend(there, panAt(0.17, 0.242, -0.14, 0.66, 0.05, 0.22), 0.5 + 0.5 * Math.sin(t * 1.7 - 1.57)), 3.6)
+  yield* c.carry('pan', (t) => blend(there, panAt(0.085, 0.152, 0.02, 0.58, -0.20, 0.15), 0.5 + 0.5 * Math.sin(t * 1.7 - 1.57)), 3.6)
   c.lean = [0.10, 0, 0]
   c.sees = 'pan'
   const a = c.things.pan.M.clone()
@@ -192,15 +196,18 @@ export function* alarm(c) {
   c.sees = 'alarm'
   yield* c.wait(0.7)
   c.sees = 'board'
-  const grip = () => { const M = c.things.fan.M; return c.grasp(R, V(0, 0, 0.075).applyMatrix4(M), V(1, 0, 0).transformDirection(M).negate(), V(0, -1, 0).transformDirection(M), 0.0, 0.016) }
-  yield* c.reach(R, grip, 'rim', 0.62, 0.06)
+  // the board lies a little over the edge of the worktop: there his thumb gets under it. Up in the air he swings it from the wrist, the fingers up and the palm away from him
+  const { M } = c.things.fan, M0 = M.clone(), hands = (a) => c.points(R, V(-0.80 + 0.10 * a, 1.66 - 0.03 * a, 1.14), V(0.36, 1, -0.08).applyAxisAngle(V(0, 0, 1), -a), V(1, 0, 0))
+  const at = (a) => { const w = hands(a); return M4().compose(w.p, w.q, one).multiply(off) }, ways = [0.07, 0, -0.07].flatMap((x) => [1, -1].map((f) => c.grasp(R, hold('edge', 0.016), V(x, 0, 0.05 + 0.13 * c.hands[R].big).applyMatrix4(M), V(-f, 0, 0).transformDirection(M), V(0, f, 0).transformDirection(M))))
+  ways.forEach((w, k) => { w.cost = (k >> 1) === 1 ? 0 : 0.2 })
+  const way = c.best(R, ways), off = M4().compose(way.p, way.q, one).invert().multiply(M0)
+  yield* c.reach(R, c.along(way, M), 0.75, V(-0.12, 0.10, 0)) // (and round the bottle)
   c.hold(R, 'fan')
-  const M0 = c.things.fan.M.clone(), up = (a) => M4().compose(V(-0.93, 1.72, 1.06), E(-1.12 + a, 0.45, 0), one)
   c.sees = 'alarm'
   c.lean = [-0.06, 0.12, 0.05]
-  yield* c.carry('fan', (t, k) => blend(M0, up(0), sm(k)), 0.7)
+  yield* c.carry('fan', (t, k) => blend(M0, at(0), sm(k)), 0.8)
   c.waving = 1
-  yield* c.carry('fan', (t) => up(0.42 * Math.sin(t * 14.5) * Math.min(1, t * 3)), 4.2)
+  yield* c.carry('fan', (t) => at(0.42 * Math.sin(t * 12.4) * Math.min(1, t * 3)), 4.2)
   c.waving = 0
   c.lean = [0.1, 0, 0]
   const a = c.things.fan.M.clone(), end = M4().compose(V(...BOARD), Q().setFromAxisAngle(UP, Math.PI / 2 + 0.06), one)
@@ -217,7 +224,7 @@ export function* takes(c, sim, o) {
   c.stop('tend'); c.stop('left')
   if (c.things.pan.held) { c.drop('pan', panAt()); c.steak.slide = 0; c.sizzle = 1 }
   // the tongs go down first, or the arm that holds them would be in front of what he is given
-  if (c.tongs.held) c.run((function* () { yield* leaveTongs(c); yield* c.shape(R, 'open', 0.1); yield* c.rest(R, 0.5) })(), 'right')
+  if (c.tongs.held) c.run((function* () { yield* leaveTongs(c); yield* c.rest(R, 0.6) })(), 'right')
   c.lean = [0.06, 0.1, 0]
   yield* c.accept(sim, o, L, [0.12, TOP, 0.95])
 }

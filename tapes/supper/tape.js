@@ -23,7 +23,7 @@ export default {
     film: { ask: 'who', shot: 1, cam: 'film' },
     made: { ask: 'turn', shot: 0, cam: 'none', made: [1.2, 3.6, 7.2] },
   },
-  at: [-0.93, 0.78],
+  at: [-1.0, 0.78],
   heading: Math.PI / 2,
   eye: [1.4, 1.5, 0.9],
   manner: { talk: [['m_gestic_talk_neutral_01', 4.6], ['m_gestic_talk_neutral_02', 3.2], ['m_gestic_talk_relaxed_01', 3]], listen: [['m_idle_neutral_01', 0], ['m_idle_look_around_01', 0.2]], shrug: 'm_gestic_shrug_01', wide: 0.06, gaze: [0, 0.12], jaw: 0.12 },

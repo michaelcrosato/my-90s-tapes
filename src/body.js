@@ -1,4 +1,6 @@
 import * as THREE from 'three/webgpu'
+import { twist } from './limb.js'
+import { TWIST, BONES } from './splats.js'
 
 // Somebody you can tell what to do. The shape and the clothes came from one picture; the movements are recorded ones and need no
 // changes, because both skeletons rest in the same pose. Mouth, eyes and where they look are worked out here, what the hands do in cook.js.
@@ -11,18 +13,20 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
 export const LIMBS = [[15, -1, 0.088], [12, 15, 0.052], [9, 12, 0.10], [6, 9, 0.15], [3, 6, 0.155], [0, 3, 0.155], [16, 18, 0.048], [17, 19, 0.048], [18, 20, 0.036], [19, 21, 0.036], [20, 28, 0.03], [21, 43, 0.03], [1, 4, 0.085], [2, 5, 0.085]]
 // of somebody who does not stand behind anything one sees those, too: shins and boots
 const LEGS = [[4, 7, 0.058], [5, 8, 0.058], [7, 10, 0.045], [8, 11, 0.045]]
-const Z = new THREE.Vector3(0, 0, 1)
+const Z = new THREE.Vector3(0, 0, 1), rest = (J, a, b) => new THREE.Vector3(J[b * 3] - J[a * 3], J[b * 3 + 1] - J[a * 3 + 1], J[b * 3 + 2] - J[a * 3 + 2]).normalize()
 
 export class Body {
   // manner: what this one does while talking and while listening, and the second at which each movement gets going
   constructor(d, manner) {
     Object.assign(this, { d, moves: d.moves, m: manner })
-    this.table = new Float32Array(165 * 3 * 4)
-    this.tex = new THREE.DataTexture(this.table, 165, 3, THREE.RGBAFormat, THREE.FloatType)
+    this.table = new Float32Array(BONES * 3 * 3 * 4)
+    this.tex = new THREE.DataTexture(this.table, BONES * 3, 3, THREE.RGBAFormat, THREE.FloatType)
     this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter
     this.tex.generateMipmaps = false
-    this.cur = new Float32Array(55 * 12)
-    this.prev = new Float32Array(55 * 12)
+    this.cur = new Float32Array(BONES * 12)
+    this.prev = new Float32Array(BONES * 12)
+    // both arms, and which way their bones run at rest
+    this.sleeves = [0, 1].map((k) => ({ up: 16 + k, el: 18 + k, wr: 20 + k, to: TWIST + 5 * k, a: rest(d.J, 16 + k, 18 + k), b: rest(d.J, 18 + k, 20 + k) }))
     this.G = Array.from({ length: 55 }, () => new THREE.Matrix4())
     this.local = Array.from({ length: 55 }, () => new THREE.Quaternion())
     this.q = new Float32Array(220)
@@ -30,6 +34,7 @@ export class Body {
     this.bits = [0, 0] // how far this body, and the place it is in, have come apart into beads
     this.lean = [0, 0, 0] // forward, round, sideways: on top of whatever the movement does
     this.leans = [0, 0, 0]
+    this.follow = 0 // how far the chest goes round with the hands
     this.flinch = 0 // something has hit them
     this.floor = -0.02
     this.limbs = manner.walk ? [...LIMBS, ...LEGS] : LIMBS
@@ -188,7 +193,7 @@ export class Body {
       const o = j * 4
       Q.set(q[o], q[o + 1], q[o + 2], q[o + 3]).normalize()
       if (j === 16 || j === 17) Q.premultiply(R.setFromAxisAngle(Z, j === 16 ? this.m.wide : -this.m.wide))
-      if (j === 3 || j === 6 || j === 9) Q.premultiply(R.setFromEuler(E.set(this.bend / 3, this.leans[1] / 3, this.leans[2] / 3, 'YXZ')))
+      if (j === 3 || j === 6 || j === 9) Q.premultiply(R.setFromEuler(E.set(this.bend / 3, (this.leans[1] + this.follow) / 3, this.leans[2] / 3, 'YXZ')))
       if (j === 12 || j === 15) Q.premultiply(R.setFromEuler(E.set(this.look[1] * 0.5, this.look[0] * 0.5, 0, 'YXZ')))
       if (j === 22) Q.setFromAxisAngle(T.set(1, 0, 0), this.jaw)
       if (j === 23) {
@@ -224,33 +229,43 @@ export class Body {
   }
   // what the shader wants to know: where every bone has gone from how it rests
   bones() {
-    const { J } = this.d,
-      G = this.G
-    const B = this.cur
-    for (let j = 0; j < 55; j++) {
-      const e = G[j].elements,
-        x = J[j * 3],
-        y = J[j * 3 + 1],
-        z = J[j * 3 + 2],
-        o = j * 12
-      for (let r = 0; r < 3; r++) {
-        B[o + r * 4] = e[r]
-        B[o + r * 4 + 1] = e[4 + r]
-        B[o + r * 4 + 2] = e[8 + r]
-        B[o + r * 4 + 3] = e[12 + r] - e[r] * x - e[4 + r] * y - e[8 + r] * z
-      }
+    const G = this.G
+    for (let j = 0; j < 55; j++) this.write(j, j, G[j].elements)
+    // An arm turns along its whole length and not at its joints: none of it at the shoulder and all of it at the elbow, and so again down to the wrist (splats.js, twisted)
+    const q = [0, 0, 0, 0].map(() => new THREE.Quaternion()), M = new THREE.Matrix4()
+    for (const { up, el, wr, to, a, b } of this.sleeves) {
+      ;[this.d.parents[up], up, el, wr].forEach((j, i) => q[i].setFromRotationMatrix(G[j]))
+      const roll = twist(q[0], q[1], a), t0 = twist(q[1], q[2], b), t1 = twist(q[2], q[3], b)
+      const turned = (n, j, axis, by) => this.write(n, j, M.makeRotationAxis(axis, by).premultiply(G[j]).elements)
+      turned(up, up, a, -roll)
+      turned(to, up, a, -roll / 2)
+      this.write(to + 1, up, G[up].elements)
+      turned(el, el, b, -t0)
+      turned(to + 2, el, b, (t0 + t1) / 3 - t0)
+      turned(to + 3, el, b, ((t0 + t1) * 2) / 3 - t0)
+      turned(to + 4, el, b, t1)
     }
     if (this.fresh) {
       this.prev.set(this.cur)
       this.fresh = false
     }
     const D = this.table,
-      row = 1320 // the third row: what the shader wants to know besides the bones
+      row = BONES * 3 * 4 * 2 // the third row: what the shader wants to know besides the bones
     D.set(this.prev, 0)
-    D.set(this.cur, 660)
+    D.set(this.cur, row / 2)
     D.set([step01(0.008, 0.03, this.jaw), this.lid, ...this.bits], row + 48)
     D.set(this.d.lid, row + 52)
     this.tex.needsUpdate = true
+  }
+  // line n: from how joint j rests to where e has it
+  write(n, j, e) {
+    const { J } = this.d, B = this.cur, x = J[j * 3], y = J[j * 3 + 1], z = J[j * 3 + 2], o = n * 12
+    for (let r = 0; r < 3; r++) {
+      B[o + r * 4] = e[r]
+      B[o + r * 4 + 1] = e[4 + r]
+      B[o + r * 4 + 2] = e[8 + r]
+      B[o + r * 4 + 3] = e[12 + r] - e[r] * x - e[4 + r] * y - e[8 + r] * z
+    }
   }
   // his limbs, for the shadows (light.js)
   rods(put) {

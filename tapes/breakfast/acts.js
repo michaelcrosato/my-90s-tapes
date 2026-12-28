@@ -1,19 +1,23 @@
 import * as THREE from 'three/webgpu'
-import { L, R, sm } from '../../src/cook.js'
+import { L, R, sm, hold } from '../../src/cook.js'
 
 // Sunday morning: Dot makes pancakes. Everything her hands do, one story each.
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0), one = V(1, 1, 1), M4 = () => new THREE.Matrix4()
 export const TOP = 0.985, HOB = [-0.36, TOP + 0.044, 0.76], BOWL = [0.03, TOP, 0.65], CEILING = 3.24
 const G = 9.81
 // the pan's handle points at her, a little to the right
-const PAN = Math.PI + 0.16
+const PAN = Math.PI + 0.75, RIM = [0.133, 0.114]
 export const panAt = (x = 0, y = 0, z = 0, tilt = 0, roll = 0, turn = 0) => M4().compose(V(HOB[0] + x, HOB[1] + y, HOB[2] + z), Q().setFromEuler(new THREE.Euler(tilt, turn, roll, 'YXZ')).multiply(Q().setFromAxisAngle(UP, PAN)), one)
-const handle = (M, along = 0.27) => ({ at: V(0, 0.061, along).applyMatrix4(M), a: V(0, 0.02, -1).transformDirection(M), up: V(0, 1, 0).transformDirection(M) })
+const SHOWN = panAt(0.07, 0.09, 0.15, 0.52, 0.14, 0.10)
+// the handle, the thumb towards the pan, turned about it whichever way her wrist likes: on the hob, in the air, and held out to be looked at
+const panWays = (c) => { const { M } = c.things.pan; return c.round(R, hold('slant', 0.011), V(0, 0.061, 0.262).applyMatrix4(M), V(0, 0.02, -1).transformDirection(M), UP.clone().negate(), 5.2, 27) }
 
 export function setup(c) {
   c.thing('pan', V(...HOB), Q().setFromAxisAngle(UP, PAN))
   c.thing('cake', V(HOB[0], HOB[1] + 0.0125, HOB[2]), Q())
   c.thing('whisk', V(BOWL[0] + 0.05, TOP + 0.24, BOWL[2] - 0.05), Q().setFromEuler(new THREE.Euler(-0.3, 0, -0.35)))
+  // (the milk not where her hand goes)
+  c.thing('milk1', V(0.37, TOP, 0.55), Q().setFromAxisAngle(UP, 0.9))
   c.cake = { on: true, slide: 0, side: 0, spin: 0 }
   c.flips = 0
 }
@@ -22,16 +26,17 @@ const whiskM = (c, t, k = 1) => {
   const w = t * 9.2 + Math.sin(t * 0.9) * 0.8, r = 0.034 * k, foot = V(BOWL[0] + r * Math.cos(w), TOP + 0.064, BOWL[2] + r * Math.sin(w)), top = V(BOWL[0] - 0.035 + 0.35 * r * Math.cos(w), TOP + 0.27 + 0.004 * Math.sin(w * 2), BOWL[2] - 0.075 + 0.35 * r * Math.sin(w)), d = top.sub(foot).normalize()
   return M4().compose(foot.addScaledVector(d, 0.205), Q().setFromUnitVectors(UP, d), one)
 }
-const whiskGrip = (c, M) => { const d = V(0, 1, 0).transformDirection(M), at = V(0, 0.005, 0).applyMatrix4(M); return c.grasp(R, at, d, V(0.95, -0.05, 0.28), 0.25, 0.026) }
-const rimGrip = (c, t = 0) => c.grasp(L, V(BOWL[0] + 0.138, TOP + 0.082 + 0.0015 * Math.sin(t * 9.2), BOWL[2] - 0.04), V(-0.30, 0.15, 0.94), V(-0.95, 0.25, -0.3), -0.25, 0.026)
+// round the handle of the whisk, the thumb on top
+const whiskWays = (c) => { const { M } = c.things.whisk; return c.round(R, hold('bar', 0.011), V(0, 0.015, 0).applyMatrix4(M), UP.clone().transformDirection(M), V(0.95, -0.05, 0.28), 3.2, 17) }
+// the bowl by its side: the palm and the fingers round the wall, the thumb over the rim
+const rimWays = (c) => [0, 0.15, 0.3, 0.45, 0.6].flatMap((a) => { const d = V(Math.cos(a), 0, -Math.sin(a)), up = UP.clone().multiplyScalar(0.93).addScaledVector(d, 0.36), n = d.clone().multiplyScalar(-0.93).addScaledVector(UP, 0.36), at = V(BOWL[0], TOP + RIM[1], BOWL[2]).addScaledVector(d, RIM[0]).addScaledVector(up, -0.032); return [-0.35, -0.15].map((r) => c.grasp(L, hold('rim', RIM[0]), at, up.clone().applyAxisAngle(n, r), n)) })
 
 // what she does all day
 export function* beat(c) {
   const h = { t: 0 }
   c.lean = [0.07, 0.03, 0]
-  c.run((function* () { yield* c.reach(L, () => rimGrip(c, h.t), 'rim', 0.8, 0.06) })(), 'left')
-  yield* c.reach(R, () => whiskGrip(c, c.things.whisk.M), 'rod', 0.8, 0.07)
-  c.hold(R, 'whisk')
+  c.run((function* () { const w = c.best(L, rimWays(c)), p = w.p.clone(); yield* c.reach(L, () => { w.p.copy(p); w.p.y += 0.0015 * Math.sin(h.t * 9.2); return w }, 0.8, 0.06) })(), 'left')
+  yield* c.take(R, 'whisk', whiskWays(c), 0.8, 0.07, [whiskM(c, 0)])
   yield* c.carry('whisk', (t) => blend(c.things.whisk.M.clone(), whiskM(c, 0, 0.3), sm(t / 0.35)), 0.35)
   c.beating = 1
   for (;;) {
@@ -53,7 +58,6 @@ export function* letGo(c) {
     c.drop('whisk', end)
   }
 }
-const panGrip = (c, M) => { const h = handle(M); return c.grasp(R, h.at, h.a, V(0.86, 0.35, 0).normalize().addScaledVector(h.up, -0.35), 0.62, 0.024) }
 // The cake lies in the pan, slides about in it, or flies. rest: where it lies, as the pan stands
 export function cakeStep(c, dt) {
   const k = c.cake, T = c.things
@@ -78,8 +82,7 @@ export function* flip(c, high = false) {
   yield* letGo(c)
   c.lean = [0.10, -0.12, 0]
   c.sees = 'pan'
-  yield* c.reach(R, () => panGrip(c, c.things.pan.M), 'fist', 0.62, 0.05)
-  c.hold(R, 'pan')
+  yield* c.take(R, 'pan', panWays(c), 0.65, 0.05, [SHOWN])
   c.sound('lift')
   // up, and twice back and forth so that it comes loose
   const swirl = (t) => { const k = sm(t / 0.4), s = Math.sin(t * 7.4) * k; return panAt(0.01 * k, 0.085 * k + 0.006 * Math.cos(t * 7.4) * k, 0.035 * s, -0.06 * k + 0.05 * s, 0, 0) }
@@ -148,12 +151,11 @@ export function* show(c) {
   yield* letGo(c)
   c.lean = [0.05, -0.05, 0]
   c.sees = 'pan'
-  yield* c.reach(R, () => panGrip(c, c.things.pan.M), 'fist', 0.62, 0.05)
-  c.hold(R, 'pan')
+  yield* c.take(R, 'pan', panWays(c), 0.65, 0.05, [SHOWN])
   c.sound('lift')
   c.sizzle = 0.15
   c.lean = [0.24, 0.06, 0]
-  const there = panAt(0.10, 0.27, 0.16, 0.74, 0.05, 0.10)
+  const there = SHOWN
   c.run((function* () { yield* c.wait(0.9); c.sees = null })(), 'eyes')
   yield* c.carry('pan', (t, k) => blend(panAt(), there, sm(k)), 1.1)
   yield* c.carry('pan', (t) => M4().compose(V(0.006 * Math.sin(t * 1.9), 0.007 * Math.sin(t * 2.7), 0.004 * Math.sin(t * 1.4)), Q().setFromEuler(new THREE.Euler(0.02 * Math.sin(t * 1.5), 0, 0.03 * Math.sin(t * 1.1))), one).premultiply(M4().makeTranslation(HOB[0], HOB[1], HOB[2])).multiply(M4().makeTranslation(-HOB[0], -HOB[1], -HOB[2])).multiply(there), 3.6)
@@ -171,8 +173,13 @@ export function* radio(c) {
   c.stop('left')
   c.lean = [0.12, 0.22, -0.05]
   c.sees = 'radio'
-  const at = V(RADIO[0] - 0.02, TOP + 0.235, RADIO[2] - 0.02)
-  yield* c.reach(L, () => c.grasp(L, at, V(-0.55, 0.1, 0.83), V(0.1, -1, 0.05), 0.1, 0.02), 'pinch', 0.75, 0.07)
+  // the knob on top of it, between thumb and fingertips, and a little turn to the right
+  const at = V(RADIO[0] - 0.02, TOP + 0.235, RADIO[2] - 0.02), g = hold('tips', 0.012), ways = Array.from({ length: 12 }, (_, k) => V(Math.sin(k * 0.524), 0.15, Math.cos(k * 0.524))).flatMap((a) => [-0.4, 0, 0.4].map((t) => c.grasp(L, g, at, a, V(0, -1, 0).applyAxisAngle(a.clone().setY(0).normalize(), t)))), way = c.best(L, ways), turn = Q()
+  yield* c.reach(L, () => way, 0.75, 0.07)
+  const p0 = way.p.clone().sub(at), q0 = way.q.clone(), h = c.hands[L]
+  h.to = () => { turn.setFromAxisAngle(UP, -0.45 * sm(h.knob / 0.22)); way.p.copy(p0).applyQuaternion(turn).add(at); way.q.copy(q0).premultiply(turn); return way }
+  h.knob = 0
+  while (h.knob < 0.22) h.knob += yield
   yield* c.wait(0.12)
   c.sound('switch')
   c.onRadio()

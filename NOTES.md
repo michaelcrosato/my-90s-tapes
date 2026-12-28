@@ -4,8 +4,9 @@ For whoever wants to change something here. What the tapes are: [README.md](READ
 
 ```
 npm install
-npm run build                    interview-tape.html, supper-tape.html and breakfast-tape.html, each with everything in one file (WebGPU only)
-npm test                         the words in all ten languages, then every control with a stand-in controller, keys, a mouse and fingers.
+npm run build                    interview-tape.html, supper-tape.html and breakfast-tape.html, each with everything in one file (WebGPU only),
+                                 and out/my-90s-tapes/, all three behind one menu
+npm test                         the words in all ten languages, then every control with a stand-in controller, keys, a mouse and fingers, and the menu.
                                  Needs a Chrome that has WebGPU in software: CHROME=/path/to/chrome-headless-shell
 ```
 
@@ -13,19 +14,21 @@ npm test                         the words in all ten languages, then every cont
 
 | | |
 |---|---|
-| `src/` | The engine, one for all three. `sim.js` whoever holds the camera: looks, walks, climbs, uses things. `use.js` what is in the middle of the picture and what one could do with it, `you.js` your own hand, `things.js` everything loose, `solid.js` what one can bump into. `room.js` a place made of triangles, `yard.js` a place made of blobs, `light.js` all the light there is, `air.js` fire, steam and gas. `body.js` a person who does what he is told, `cook.js` hands that reach and hold, `splats.js` draws whatever is made of blobs, `talk.js` questions and answers. `camera.js` the camcorder (from Night Tape), `osd.js`, `menu.js` and `input.js` what is written on the picture and what one presses, `sound.js`, `attract.js` scenes for a trailer |
+| `src/` | The engine, one for all three. `sim.js` whoever holds the camera: looks, walks, climbs, uses things. `use.js` what is in the middle of the picture and what one could do with it, `you.js` your own hand, `things.js` everything loose, `solid.js` what one can bump into. `room.js` a place made of triangles, `yard.js` a place made of blobs, `light.js` all the light there is, `air.js` fire, steam and gas. `body.js` a person who does what he is told, `cook.js` hands that reach and hold, `hold.js` how a hand closes round things of every size, `limb.js` how the arm behind it is held, `splats.js` draws whatever is made of blobs, `talk.js` questions and answers. `camera.js` the camcorder (from Night Tape), `osd.js`, `menu.js` and `input.js` what is written on the picture and what one presses, `sound.js`, `attract.js` scenes for a trailer |
+| `menu/` | The menu of the set: three cassettes, and the footage of whichever is chosen. `film/` and `pics/` were filmed from the tapes with `tools/film.mjs` |
 | `tapes/` | What each has of its own: `tape.js` the light, the shots, what can be used and the script, `acts.js` what a cook can do, `lines.json` and `translations/` the words. `kitchen.js` is what the two kitchens share, `base.json` the words all three share |
 | `data/` | The places, the people, the hand, the voices and the sounds, ready to build |
 | `place/` | How the kitchen and the yard were made |
-| `make-person/` | One picture in, a person out |
+| `make-person/` | One picture in, a person out; `arms.mjs` gives somebody better arms and hands |
 | `person/` | The movements, and a skeleton for each of them (Microsoft Rocketbox, MIT) |
-| `tools/` | `film.mjs` takes pictures without a browser, `play.mjs` plays without pictures, `shot.mjs` takes pictures of the page itself, `listen.mjs` works out the sound of a scene, `when.mjs` lists what happens when, `controls.mjs` and `words.mjs` are the tests, `voices/` makes the voices, `sounds.py` cuts the sounds |
+| `tools/` | `film.mjs` takes pictures without a browser, `play.mjs` plays without pictures, `shot.mjs` takes pictures of the page itself, `listen.mjs` works out the sound of a scene, `when.mjs` lists what happens when, `grips.mjs` works out how a hand closes, `controls.mjs`, `menu.mjs` and `words.mjs` are the tests, `voices/` makes the voices, `sounds.py` cuts the sounds |
 
 ## The pieces
 
 - **The kitchen** is triangles. The light of every lamp, of the sun and of the sky was worked out beforehand, light from walls and worktops too, everything shut and everything open. The page adds the lamps up and puts in what changes: shadows of whoever and whatever moves, the fire, the torch, the lamp on the camera, the open refrigerator, the television.
 - **The yard** is a scan: 600,000 soft blobs (Gaussian splats), drawn in one list with the person, farthest first. A scan has its light painted on. The page knows where the sun stood, so whoever walks there throws a shadow; at night it takes the daylight off the paint and lights the blobs with the lamps there are.
-- **The people** are some 38,000 blobs each on a skeleton, lit by the same lamps as the place. What they hold hangs on the hand, and the arm is worked out from where the hand has to be.
+- **The people** are some 40,000 blobs each on a skeleton, lit by the same lamps as the place. What they hold hangs on the hand, and the arm is worked out from where the hand has to be.
+- **Hands and arms.** For bars, balls, bowls, tongs and flat things of every size it was worked out beforehand how the fingers close until their skin touches (`tools/grips.mjs`, `src/grips.json`). To take something, a person looks at all the ways there are to hold it, here and wherever it is going to be taken, and picks the one that is easiest on wrist, forearm and elbow (`Cook.best`, `Limb.cost`): people hardly ever bend a wrist by more than 20 degrees if they need not. A forearm turns along its whole length, which takes ten more bones than the skeleton has joints (`twisted` in `splats.js`, `bones` in `body.js`).
 - **What is solid** is known a second time as thin columns, a floor that says how high the ground is, and boxes. Loose things are boxes with round corners in a small simulation (`things.js`); it only works on those that move.
 - **The camera** is always there: also when nobody holds it, `sim.js` moves it the way a hand would. `area` and `shots` say where it stands then.
 
@@ -48,12 +51,17 @@ Another act is a function that yields until it is done (`tapes/*/acts.js`):
 
 ```js
 export function* lift(c) {
-  yield* c.reach(R, () => panGrip(c, c.things.pan.M), 'rod', 0.5, 0.06)   // which hand, to where, how it holds, seconds, how high it goes on the way
-  c.hold(R, 'pan')
+  // all the ways to hold it: a slanting grip on a bar 11 mm thick, turned about that bar; the hand picks one that suits it on the hob and up in the air
+  const { M } = c.things.pan, up = panAt(0, 0.2)
+  const ways = c.round(R, hold('slant', 0.011), V(0, 0.061, 0.262).applyMatrix4(M), V(0, 0, -1).transformDirection(M), V(0, -1, 0), 5.2, 27)
+  yield* c.take(R, 'pan', ways, 0.65, 0.05, [up])                       // which hand, what, how, seconds, how high the hand goes on the way, where it will be taken
   yield* c.carry('pan', (t, k) => panAt(0, 0.2 * Math.sin(Math.PI * k)), 1.2)   // where the pan is, from start (k = 0) to end (1); hand and arm follow
   c.drop('pan', panAt())
+  yield* c.rest(R)
 }
 ```
+
+`tools/play.mjs` says what a way costs: `D.who.strain(1, way)` is 0.1 for one that nobody would notice, and more than 2 for one that hurts to look at. If every way does, move the thing: the handle of a pan that points straight at the cook can't be held.
 
 Name it under `acts`, and in `script` as `{ act: 'lift' }`. A tour is the same kind of function, with a camera in its hand:
 
@@ -107,7 +115,21 @@ python3 make-person/person.py look anna person/rig-woman.json         # look at 
 python3 make-person/person.py pack anna person/moves-interview.json person/rig-woman.json
 ```
 
-The photo shows the whole person from the front, arms a little away from the body. `run.sh` makes both cooks from `photos/`. `arm.mjs` cuts the left arm off somebody for whoever holds the camera: `data/hand.*` is Ellen's.
+The photo shows the whole person from the front, arms a little away from the body. `run.sh` makes both cooks from `photos/`.
+
+A picture of a whole person shows hands a few dots wide, and that is what they look like up close. So everybody here has the forearms and hands of one of my-gecam's people, whose hands were pictures of their own; and so does whoever holds the camera, sleeve and all (`data/*/hand.*`). Each of these starts from what `person.py` has made, not from a file that has been through it already:
+
+```
+export GECAM=../my-gecam; N="node --experimental-strip-types --no-warnings make-person/arms.mjs"
+$N data/supper/cook pilot_white_shirt hem=-0.17 dark=1 tone=210,153,128
+$N data/breakfast/cook nurse hand=woman_wool_coat cut=1.16 hem=-0.17 dark=1 tone=222,166,140
+$N data/interview/man guard_red_beret wide=0.95 tone=200,142,124
+$N data/interview/woman woman_pink_blouse from=wrist tone=205,152,134
+$N new data/supper/hand woman_cardigan sleeve=1        # breakfast: lumberjack, interview: man_denim_jacket
+node tools/grips.mjs                                   # and how such a hand closes
+```
+
+The skin of such an arm is marked (`part` 4 in the file), so that light treats it with more care than cloth: the limb beside it throws its shadow on it from close by, as in the crook of an elbow, and where it goes into a sleeve it gets dark and no sun reaches it (`reach` in `src/light.js`).
 
 LHM hangs its people on SMPL-X, a body model for non-commercial use that may not be passed on. With a `rig` file `person.py` pulls one of Rocketbox's bodies over the blobs, joint by joint, and every blob takes its bones from there, so nothing in `data/` is SMPL-X's. Never commit `make-person/weights/` or `make-person/out/`: those hold parts of it. LHM itself still uses that model while it works, so ask somebody who knows before people made this way are used to sell something.
 
@@ -121,6 +143,10 @@ python3 tools/voices/pack.py breakfast FOLDER                         # writes d
 ```
 
 Until then a line lasts as long as it takes to read.
+
+## The menu again
+
+`menu/` is the page all three hang on: `page.html`, `page.css`, `page.js`, its words in ten languages, the letters on the cassettes, and nine seconds of each tape. `npm run build` puts it together in `out/my-90s-tapes/`, where each tape has a row more in its own menu, back to the others. `node tools/menu.mjs` tries it with keys, a mouse, fingers and a controller, in both directions, and takes pictures of it at the sizes that matter.
 
 ## Not known
 

@@ -22,6 +22,9 @@ What in this repository, and in the pages built from it, is somebody else's work
 | Creaking iron (same file) | [qubodup](https://freesound.org/s/219587/) | CC BY 3.0 | Cut |
 | Lighter (same file) | [harrybates01](https://freesound.org/s/241290/) | CC BY 3.0 | Cut |
 | All other recorded sounds (both files) | [freesound.org](https://freesound.org), as my-gecam's `library/index/sounds.json` lists them | CC0 | Cut |
+| Arms and hands of everybody, and of whoever holds the camera (`cook`, `man`, `woman` and `hand` in `data/`) | [my-gecam](https://github.com/michaelcrosato/my-gecam)'s people `pilot_white_shirt`, `nurse`, `woman_wool_coat`, `guard_red_beret`, `woman_pink_blouse`, `woman_cardigan`, `lumberjack` and `man_denim_jacket`, made on Rocketbox bodies | MIT | Cut off, fitted to the people here, in the colour of their skin |
+| How the fingers close (`src/grips.json`) | Worked out with my-gecam's `grip.ts` | [Apache 2.0](https://github.com/michaelcrosato/my-gecam/blob/main/LICENSE) | The results only; the program is not in here |
+| The writing on the cassettes (`menu/fonts/pen.woff2`) | "Covered By Your Grace", copyright (c) 2010 [Kimberly Geswein](https://www.kimberlygeswein.com) | [SIL Open Font License 1.1](https://openfontlicense.org) | Only the letters needed, under another name |
 | Skeletons, bodies and movements (`person/`, and in `data/`) | [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) | MIT, below | Fitted to the people here, cut and packed smaller |
 
 Made with, and not in here:
