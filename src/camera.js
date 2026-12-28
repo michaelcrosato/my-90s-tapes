@@ -90,7 +90,7 @@ fn show(p: vec2f, out: vec2f, f0: texture_2d<f32>, f1: texture_2d<f32>, sm: samp
   let q = p / out; let fy = q.y * size.y * 2.0 - 0.5; let l0 = floor(fy); var c = vec3f(0.0); var w = 0.0;
   for (var i = -1; i < 3; i++) { let l = clamp(l0 + f32(i), 0.0, size.y * 2.0 - 1.0); let d = l - fy; let k = exp(-d * d * 1.05); let odd = i32(l) & 1; let uv = vec2f(q.x, (floor(l * 0.5) + 0.5) / size.y);
     let s = select(textureSampleLevel(f0, sm, uv, 0.0).rgb, textureSampleLevel(f1, sm, uv, 0.0).rgb, odd == 1); c += s * k; w += k; }
-  c /= w; let Y = c.x; let U = c.y; let V = c.z; var o = vec3f(Y + 1.140 * V, Y - 0.395 * U - 0.581 * V, Y + 2.032 * U); o = finder(clamp(o * 0.955 + 0.028, vec3f(0.0), vec3f(1.0)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, v.a), 1.0); }`, [lib])
+  c /= w; let Y = c.x; let U = c.y; let V = c.z; var o = vec3f(Y + 1.140 * V, Y - 0.395 * U - 0.581 * V, Y + 2.032 * U); o = finder(clamp(o * 0.955 + 0.028, vec3f(0.0), vec3f(1.0)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, select(v.a, 0.0, af.w < 0.0)), 1.0); }`, [lib])
 
 // 16 mm black-and-white film, pushed two stops
 const fnFilm = wgslFn(
@@ -109,10 +109,10 @@ fn film(p: vec2f, src: texture_2d<f32>, glareT: texture_2d<f32>, expT: texture_2
   [lib],
 )
 const fnFilmShow = wgslFn(/* wgsl */ `
-fn filmShow(p: vec2f, out: vec2f, f: texture_2d<f32>, sm: sampler, deck: texture_2d<f32>, af: vec4f) -> vec4f { let q = p / out; let c = textureSampleLevel(f, sm, q, 0.0).rgb; let m = min(out.x, out.y); let d = (abs(q - 0.5) - 0.5) * out / m + 0.045; let r = length(max(d, vec2f(0.0))) - 0.045; let o = finder(c * (1.0 - smoothstep(0.0005, 0.005, r)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, v.a), 1.0); }`, [lib])
+fn filmShow(p: vec2f, out: vec2f, f: texture_2d<f32>, sm: sampler, deck: texture_2d<f32>, af: vec4f) -> vec4f { let q = p / out; let c = textureSampleLevel(f, sm, q, 0.0).rgb; let m = min(out.x, out.y); let d = (abs(q - 0.5) - 0.5) * out / m + 0.045; let r = length(max(d, vec2f(0.0))) - 0.045; let o = finder(c * (1.0 - smoothstep(0.0005, 0.005, r)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, select(v.a, 0.0, af.w < 0.0)), 1.0); }`, [lib])
 // what the same scene looks like with no camera in between
 const fnPlain = wgslFn(/* wgsl */ `
-fn plain(p: vec2f, out: vec2f, f: texture_2d<f32>, sm: sampler, wh: vec4f, deck: texture_2d<f32>, af: vec4f) -> vec4f { let q = p / out; let c = textureSampleLevel(f, sm, q, 0.0).rgb / wh.x; let o = finder(select(1.055 * pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(0.41667)) - 0.055, c * 12.92, c < vec3f(0.0031308)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, v.a), 1.0); }`, [lib])
+fn plain(p: vec2f, out: vec2f, f: texture_2d<f32>, sm: sampler, wh: vec4f, deck: texture_2d<f32>, af: vec4f) -> vec4f { let q = p / out; let c = textureSampleLevel(f, sm, q, 0.0).rgb / wh.x; let o = finder(select(1.055 * pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(0.41667)) - 0.055, c * 12.92, c < vec3f(0.0031308)), q, out, af); let v = textureSampleLevel(deck, sm, q, 0.0); return vec4f(mix(o, v.rgb, select(v.a, 0.0, af.w < 0.0)), 1.0); }`, [lib])
 
 // the same picture once more, for a television in it. k: the aspect it has, how bright white is if it is still light and not a picture
 const fnFeed = wgslFn(/* wgsl */ `
@@ -180,6 +180,7 @@ export class Recorder {
     this.sets = {}
     this.safe = [0, 0, 0, 0] // how much of the picture a notch or a rounded corner covers: top, right, bottom, left
     this.aspect = 4 / 3
+    this.scale = 1 // of what a picture has at best
     this.u = {
       t: uniform(0),
       size: uniform(new THREE.Vector2()),
@@ -232,7 +233,7 @@ export class Recorder {
   }
   // how many dots that is for each kind of camera
   dots(device, a = this.aspect) {
-    const lines = 480 * Math.sqrt(Math.max(1, 4 / 3 / a)),
+    const lines = 480 * Math.sqrt(Math.max(1, 4 / 3 / a)) * this.scale,
       k = device === 'none' ? 1.875 : 1,
       H = Math.round((lines * k) / 4) * 4,
       W = Math.min(1920, Math.round(((device === 'none' ? 1 : 1.125) * a * H) / 8) * 8)
@@ -243,6 +244,14 @@ export class Recorder {
     const [, y] = this.view(45, a),
       h = (240 * y) / (Math.tan((45 * Math.PI) / 360) * 0.75)
     return [1, 2, 4, 8, 16, 30].map((k) => [Math.max(4, Math.floor((h * a) / k + 1e-6)), Math.max(4, Math.floor(h / k + 1e-6))])
+  }
+  // a smaller picture is less work
+  scaled(k) {
+    if (k === this.scale) return
+    this.scale = k
+    const a = this.aspect
+    this.aspect = 0
+    this.shape(a)
   }
   // the window has another shape now
   shape(a) {
@@ -504,6 +513,15 @@ export class Recorder {
     this.r.setRenderTarget(null)
     this.qShow.render(this.r)
   }
+  // the same on another canvas, without anything written over it (reel.js)
+  copy(target, w, h) {
+    const a = this.u.af.value, was = a.w, on = this.r.getCanvasTarget()
+    a.w = -1
+    this.r.setCanvasTarget(target)
+    this.show(w, h)
+    this.r.setCanvasTarget(on)
+    a.w = was
+  }
 
   // where something is in the window, and how big, from 0 to 1 across and down; null if it is behind
   spot(sim, at, size) {
@@ -536,7 +554,8 @@ export class Recorder {
       { width: W, height: H } = c,
       [, , bottom, left] = this.safe
     g.clearRect(0, 0, W, H)
-    lines.forEach((s, i) => block_letters(g, s, Math.round(Math.min(72, W * 0.1) + left * W), Math.round(H - 52 - bottom * H) + i * 19, 4, 2))
+    const k = this.scale
+    lines.forEach((s, i) => block_letters(g, s, Math.round(Math.min(72 * k, W * 0.1) + left * W), Math.round(H - 52 * k - bottom * H) + i * 19 * k, 4 * k, 2 * k))
     this.osdT.needsUpdate = true
   }
   // what is written over the finished picture: the menu, what the buttons do, and what is being said

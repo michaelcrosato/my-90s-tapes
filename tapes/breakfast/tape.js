@@ -28,7 +28,7 @@ export default {
   at: [-0.13, 0.29],
   heading: 0,
   eye: [0.35, 1.5, 2.3], // where she takes the camera to be before there is one
-  manner: { talk: [['f_gestic_talk_neutral_01', 0.6], ['f_gestic_talk_neutral_02', 1.2]], listen: [['f_gestic_listen_neutral_01', 0.4], ['f_idle_neutral_01', 0]], shrug: 'f_gestic_shrug_01', wide: 0.05, gaze: [0, 0.12], jaw: 0.095 },
+  manner: { talk: [['f_gestic_talk_neutral_01', 0.6], ['f_gestic_talk_neutral_02', 1.2]], listen: [['f_gestic_listen_neutral_01', 0.4], ['f_idle_neutral_01', 0]], shrug: 'f_gestic_shrug_01', walk: 'f_walk_slow_01', post: true, wide: 0.05, temper: 'kind', lively: 0.9 },
   // where one can stand: this side of the island. Yaw is measured from straight ahead
   area: { x: [-1.2, 1.55], y: [0.95, 2.1], z: [1.66, 3.3], ahead: 0, yaw: 1.2, pitch: [-0.75, 1.0] },
   shots: [
@@ -45,7 +45,8 @@ export default {
   // steam rises from the pan, and the sun shines through it
   steam: (sim) => { const k = sim.state.sun; return { much: 0.16 + 0.30 * (sim.state.sizzle ?? 1), fast: 1.0, lit: [0.42 + 1.9 * k, 0.44 + 1.55 * k, 0.42 + 1.1 * k] } },
   tours: { butter: K.raid('butter1'), round: K.round, film: K.film },
-  acts: { idle: A.beat, takes: A.takes, flip: (c) => A.flip(c), high: (c) => A.flip(c, true), show: A.show, radio: A.radio },
+  wish: 'butter1',
+  acts: { idle: A.beat, takes: A.takes, flip: (c) => A.flip(c), high: (c) => A.flip(c, true), show: A.show, radio: A.radio, come: K.comes(A.lets), fetch: K.fetches(A.lets, 'butter1', [0.24, A.TOP, 0.88]) },
   places: { ...A.LOOK, face: null },
   // sun, or a cloud before it
   lights: [1, 0],
@@ -55,6 +56,23 @@ export default {
   light: K.light,
   radio: [0.32, 1.11, 0.9],
   notes: K.notes({ 'broken:egg': ['n_egg'], 'take:apple': ['n_apple'], radio: ['a_radio'] }),
+  // what is written on the cassette's label (src/wanted.js)
+  wanted: {
+    face: [1.6, (v) => v.face > 0.36],
+    flip: [0.22, (v, s) => !!s.who.cake.fly && v.sees(s.who.things.cake.M.elements.slice(12, 15), 0.09, false) > 0],
+    stuck: [0.6, (v, s) => !!s.who.cake.stuck && v.sees(s.who.things.cake.M.elements.slice(12, 15), 0.09, false) > 0],
+    near: [1.0, (v) => v.away < 1.2 && v.face > 0.2],
+    butter: [0.7, (v) => v.has('butter1')],
+    // the window is behind her, and the sun in it
+    sun: [1.6, (v, s) => { const f = s.who.skull(0, 0, 0), d = [f[0] - s.eye[0], f[2] - s.eye[2]]; return s.state.sun > 0.6 && (d[0] * SUN.x + d[1] * SUN.z) / (Math.hypot(...d) * Math.hypot(SUN.x, SUN.z)) > 0.9 && v.face > 0.1 }],
+    photo: [1.3, (v) => v.thing('photo1', 0.12) > 0.3],
+    tv: [1.4, (v, s) => s.state.screen > 0.7 && v.sees([2.25, 0.72, 3.19], 0.22, false) > 0.22],
+  },
+  // how she looks when she says it (src/face.js)
+  feels: {
+    glad: 'a_what a_recipe a_show2 a_radio a_higher4 a_tape n_butter n_wish n_milk n_any2 n_photo n_cat', sly: 'a_flip1 a_ceiling2 a_higher2 a_higher3 a_come2 n_self2 n_news n_dial n_drawer', laughs: 'a_flip2 a_higher1 n_tv', wonders: 'a_show1 a_come1 n_cupboard n_any n_lamp',
+    wary: 'a_ceiling1 n_fridge n_junk n_throw n_wine n_call2 n_apple', thinks: 'a_grandpa1 n_freezer', startled: 'n_hits n_box', grave: 'a_grandpa2 n_plate n_plate2 n_egg n_door n_self1',
+  },
   given: { any: ['n_any', 'n_any2'], butter: ['n_butter', 'n_any2'], milk: ['n_milk', 'n_any2'], wine: ['n_wine', 'n_any'], news: ['n_news', 'n_any'], photo: ['n_photo', 'n_any2'], apple: ['n_apple', 'n_any'] },
   look: { white: 420, spark: 0, from: 1, meter: [0.44, 0.03, 0.12], maxGain: 1 / 40, glare: 0.04, smear: 0.0002, wb: [1.03, 1.0, 0.95], stop: 3.4, at: new Date(1993, 9, 17, 9, 14, 8), date: 'OCT.17.1993' },
   // somebody who stands before a window keeps some of the sun off what is in front of her, and gets less of it back
@@ -72,6 +90,7 @@ export default {
   // what the cameraman can't help following
   watch(sim) {
     const { who, eye } = sim
+    if (who.away) return K.follow(sim)
     const k = who.cake
     if (!k || !eye) return null
     // up with it; then down to her and the pan, while it is still up there: it will not stay
@@ -118,6 +137,7 @@ export default {
     what: ['a_what'],
     flip: ['a_flip1', { act: 'flip' }, 'a_flip2'],
     recipe: ['a_recipe'],
+    come: [{ act: 'come' }],
     ceiling: [{ look: 'up' }, { hold: 0.5 }, 'a_ceiling1', { look: null }, 'a_ceiling2'],
     show: [{ act: 'show' }, { over: { hold: 0.9 } }, { over: 'a_show1' }, 'a_show2'],
     radio: [{ act: 'radio' }, { hold: 0.6 }, 'a_radio'],

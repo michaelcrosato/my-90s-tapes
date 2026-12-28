@@ -95,8 +95,16 @@
   "say.w_n_give": "Non, non. Sa place est sur la locomotive. À la rampe, près des marches.",
   "say.w_n_any": "Oh. Ça fait partie de l’interview ?",
   "about.nobody": "Ces deux personnes n’existent pas, et rien de tout cela n’est arrivé.",
-  "about.cook": "Chacune est partie d’une seule image, faite par une IA qui génère des images. Une deuxième IA a changé cette image en 39 000 taches de couleur aux bords flous qui dessinent une personne, accrochées à un squelette. Des mouvements enregistrés animent le squelette. La bouche suit la voix, et les voix aussi viennent d’une IA.",
+  "about.cook": "Chacune est partie d’une seule image, faite par une IA qui génère des images. Une deuxième IA a changé cette image en 58 000 taches de couleur aux bords flous qui dessinent une personne, accrochées à un squelette. Une troisième a refait les visages, de tout près. Des mouvements enregistrés animent le squelette. La bouche suit la voix, et les voix aussi viennent d’une IA.",
   "about.room": "La gare de triage est un lieu réel, photographié de tous les côtés et changé en 600 000 autres de ces taches. La page sait aussi où est le sol et ce qui est solide : on peut donc faire tout le tour de la locomotive et y grimper. Le cône et l’aiguillage font partie de ces photographies, eux aussi, et pourtant ils bougent. Ce qui est posé sur la caisse, et les cailloux, on peut le ramasser, le tendre à quelqu’un ou le lancer.",
-  "about.camera": "Puis tout est filmé. La page calcule ce que fait la lumière dans l’objectif d’un caméscope de 1991, sur son capteur et sur la bande, soixante fois par seconde. Enlevez la caméra dans le menu pour voir la différence, et regardez de quoi tout cela est fait."
+  "about.camera": "Puis tout est filmé. La page calcule ce que fait la lumière dans l’objectif d’un caméscope de 1991, sur son capteur et sur la bande, soixante fois par seconde. Enlevez la caméra dans le menu pour voir la différence, et regardez de quoi tout cela est fait.",
+  "want.hidden": "L’homme qui ne veut pas être reconnu",
+  "want.ellen": "Ellen, de tout près",
+  "want.cab": "La cabine vide",
+  "want.hat": "Sa casquette, revenue sur la rambarde",
+  "want.deck": "Quelqu’un en bas, filmé du haut de la locomotive",
+  "want.lamp": "Lui, la nuit, dans la lumière de votre caméra",
+  "want.lantern": "La lanterne allumée",
+  "want.start": "Le moment où elle démarre"
  }
 }

@@ -3,7 +3,7 @@
 const PAUSE = { q: 0.45, a: 0.4, n: 0.4, p: 0.35 }
 
 export class Talk {
-  // words: every line's place in the sound file, how long it lasts, and how far it opens a mouth, thirty times a second
+  // words: every line's place in the sound file, how long it lasts, how loud it is thirty times a second, and what it does to a mouth
   constructor(tape, words, on) {
     Object.assign(this, { script: tape.script, list: tape.list?.(null) || Object.keys(tape.script), words, on })
     this.asked = new Set()
@@ -74,7 +74,12 @@ export class Talk {
     } else if (next.hold) this.wait = next.hold
     else this.on.does(next)
   }
-  // how far the mouth of whoever is being filmed is open: -1 when it isn't theirs that is talking
+  // what the line does to the mouth of whoever is being filmed, and how many seconds of it are over (tools/voices/lips.py)
+  get lips() {
+    const l = this.line && this.words[this.line][3]
+    return l ? [l, this.t] : null
+  }
+  // how loud whoever is being filmed talks: -1 when it isn't theirs that is talking
   get voice() {
     if (!this.line || /^[qp]/.test(this.line)) return -1
     const e = this.words[this.line][2],

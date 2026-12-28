@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { Fn, wgsl, wgslFn, texture, uniform, uniformArray, attribute, varyingProperty, cameraIndex, cameraViewMatrix, cameraProjectionMatrix, screenCoordinate, int } from 'three/tsl'
 import { lib } from './light.js'
+import { none } from './face.js'
 
 // Somebody made of 39,000 soft coloured blobs ("Gaussian splats") that hang on a skeleton, and a place made of half a million more of them (yard.js).
 // Every blob is placed for every exposure on its own, so hands and the camera itself blur the way they should. What light each one gets is worked out
@@ -39,7 +40,8 @@ export async function unpack(gz, meta) {
 }
 // Ten more bones than the skeleton has joints, five for each arm: half of what the upper arm turns, and all of it; a third, two thirds and all of what the
 // forearm turns (body.js, bones). Every blob on an arm hangs on the two it lies between, so skin and sleeves wind along the arm instead of tearing at its joints
-export const TWIST = 55, BONES = 65
+// (and one for long hair, which hangs between head and chest and swings)
+export const TWIST = 55, HAIR = 65, BONES = 66
 function twisted(c, pos, n, J) {
   const at = (k) => [J[k * 3], J[k * 3 + 1], J[k * 3 + 2]], arms = [0, 1].map((k) => [[16 + k, 18 + k, [16 + k, TWIST + 5 * k, TWIST + 5 * k + 1]], [18 + k, 20 + k, [18 + k, TWIST + 5 * k + 2, TWIST + 5 * k + 3, TWIST + 5 * k + 4]]]).flat().map(([a, b, line]) => { const p = at(a), d = at(b).map((v, i) => v - p[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return { a, p, d: d.map((v) => v / l), line } })
   for (let i = 0; i < n; i++) {
@@ -89,28 +91,40 @@ function body(c, n, meta, rest) {
     T[g + 10] = (c.part ? c.part[i] : 0) | ((c.ao ? c.ao[i] : 255) << 8) // 2 inside the mouth, 3 in the eyes, 4 skin on an arm; how open it lies to the light
     for (let j = 0; j < 4; j++) bw[i * 4 + j] = c.bw[i * 4 + j] / 255
   }
+  // the movements of the face: which blobs, and how far each goes in every one of them (face.js)
+  let face = null
+  if (meta.face) {
+    const { n: m, at, names, step, ball } = meta.face, r = rest.subarray(at), val = new Int8Array(names.length * m * 3), P = new Float32Array(m * 3), stiff = new Uint8Array(m), K = names.length
+    for (let i = 0, k = 0; i < m; i++) { k += r[i] | (r[m + i] << 8); T[k * 16 + 11] = i + 1; for (let j = 0; j < 3; j++) P[i * 3 + j] = pos[k * 3 + j]; stiff[i] = c.part[k] === 2 ? 1 : 0 }
+    for (let k = 0, o = 2 * m; k < K; k++) for (let j = 0; j < 3; j++) for (let i = 0, v = 0; i < m; i++, o++) { v = (v + r[o]) & 255; val[(k * m + i) * 3 + j] = v }
+    face = { n: m, names, step, ball, val, pos: P, stiff }
+    // what is behind lids and lips is sorted as if it lay a little deeper, so that nothing of it is ever drawn over them
+    for (let i = 0; i < n; i++) if (c.part[i] === 2 || c.part[i] === 3) pos[i * 3 + 2] -= c.part[i] === 2 ? 0.004 : 0.007
+  }
   const moves = {}
   for (const k in meta.clips) {
     const m = meta.clips[k], N = m.n * 220, q = new Float32Array(N), b = rest.subarray(m.at, m.at + 2 * N)
     for (let ch = 0, o = 0; ch < 220; ch++) for (let f = 0, p = 0; f < m.n; f++, o++) { p = (p + (b[o] | (b[o + N] << 8))) & 65535; q[f * 220 + ch] = (p > 32767 ? p - 65536 : p) / 32767 }
     moves[k] = { n: m.n, q, h: m.h, speed: m.speed, hip: m.hip }
   }
-  return { n, T, W, H, moves, J: meta.J, parents: meta.parents, sole: meta.sole, lid: meta.lid || [0.6, 0.45, 0.4], up: meta.up || [0, 0, 0], sort: { n, pos, rad, bi: c.bi, bw } }
+  return { n, T, W, H, moves, face, J: meta.J, parents: meta.parents, sole: meta.sole, lid: meta.lid || [0.6, 0.45, 0.4], up: meta.up || [0, 0, 0], sort: { n, pos, rad, bi: c.bi, bw } }
 }
 
 // farthest first. It runs in a worker, so it can't use anything from outside itself.
 // d.place: { n, pos, rad, ends }: blobs that stay where they are up to ends[0]; from there on to ends[1], and from there on, they move with M: two matrices
 export function makeSorter(d) {
   const { n, pos: P, rad, bi, bw, place } = d, first = place ? place.n : 0, all = first + n, F = place ? 65536 : 16384, U = new Uint32Array(all), Z = new Float32Array(U.buffer), id = new Uint32Array(all), cnt = new Uint32Array(F + 1)
-  return (v, out, B, M) => {
+  // few: only what matters most of a place
+  return (v, out, B, M, few) => {
     const [ex, ey, ez, rx, ry, rz, ux, uy, uz, fx, fy, fz, kx, ky] = v, sx = Math.hypot(1, kx), sy = Math.hypot(1, ky)
     let m = 0
     // by how far away they are, not how deep in the picture: then nothing changes places when the camera only turns
     if (place) {
-      const { pos, rad, ends } = place, E = [0, ends[0], ends[1], first]
+      const { pos, rad, ends, main } = place, E = [0, ends[0], ends[1], first]
       for (let part = 0; part < 3; part++) {
         const o = (part - 1) * 12
         for (let i = E[part], j = i * 3; i < E[part + 1]; i++, j += 3) {
+          if (few && !main[i]) continue
           let x = pos[j], y = pos[j + 1], z = pos[j + 2]
           if (part) { const a = x, b = y, c = z; x = M[o] * a + M[o + 1] * b + M[o + 2] * c + M[o + 3]; y = M[o + 4] * a + M[o + 5] * b + M[o + 6] * c + M[o + 7]; z = M[o + 8] * a + M[o + 9] * b + M[o + 10] * c + M[o + 11] }
           x -= ex; y -= ey; z -= ez
@@ -156,14 +170,15 @@ const COLUMNS = `let l0 = unpack2x16float(b.x); let l1 = unpack2x16float(b.y); l
 const WHERE = `let bt = vec2i(i32(k & 1023u) * 4, i32(k >> 10u)); let a = textureLoad(bodyT, bt, 0); let b = textureLoad(bodyT, bt + vec2i(1, 0), 0); let e = textureLoad(bodyT, bt + vec2i(2, 0), 0); let face = textureLoad(bones, vec2i(12, 2), 0); let part = e.z & 255u;
   var A0 = vec4f(0.0); var A1 = vec4f(0.0); var A2 = vec4f(0.0); var B0 = vec4f(0.0); var B1 = vec4f(0.0); var B2 = vec4f(0.0); let w = unpack4x8unorm(e.x);
   for (var i = 0; i < 4; i++) { if (w[i] <= 0.0) { continue; } let j = i32((a.w >> (8u * u32(i))) & 255u) * 3; A0 += w[i] * textureLoad(bones, vec2i(j, 0), 0); A1 += w[i] * textureLoad(bones, vec2i(j + 1, 0), 0); A2 += w[i] * textureLoad(bones, vec2i(j + 2, 0), 0); B0 += w[i] * textureLoad(bones, vec2i(j, 1), 0); B1 += w[i] * textureLoad(bones, vec2i(j + 1, 1), 0); B2 += w[i] * textureLoad(bones, vec2i(j + 2, 1), 0); }
-  let x = vec4f(bitcast<vec3f>(a.xyz), 1.0); let p = vec3f(dot(A0, x), dot(A1, x), dot(A2, x)); let q = vec3f(dot(B0, x), dot(B1, x), dot(B2, x)); let R = transpose(mat3x3f(B0.xyz, B1.xyz, B2.xyz));`
+  let x = vec4f(bitcast<vec3f>(a.xyz), 1.0); var p = vec3f(dot(A0, x), dot(A1, x), dot(A2, x)); var q = vec3f(dot(B0, x), dot(B1, x), dot(B2, x));
+  if (e.w > 0u) { let fi = e.w - 1u; let fd = textureLoad(faceT, vec2i(i32(fi & 1023u), i32(fi >> 10u)), 0).xy; let f0 = (vec3f(vec3u(fd.x & 1023u, (fd.x >> 10u) & 1023u, (fd.x >> 20u) & 1023u)) - 512.0) / 16000.0; let f1 = (vec3f(vec3u(fd.y & 1023u, (fd.y >> 10u) & 1023u, (fd.y >> 20u) & 1023u)) - 512.0) / 16000.0; p += vec3f(dot(A0.xyz, f0), dot(A1.xyz, f0), dot(A2.xyz, f0)); q += vec3f(dot(B0.xyz, f1), dot(B1.xyz, f1), dot(B2.xyz, f1)); } let R = transpose(mat3x3f(B0.xyz, B1.xyz, B2.xyz));`
 const SOMEBODY = `
-  ${WHERE} al = f32(b.w & 255u) / 255.0; if (part == 2u) { al *= face.x; if (al < 0.0045) { return o; } } bits = face.z; P = mix(p, q, t); P2 = mix(p, q, t + dT); ${COLUMNS}
+  ${WHERE} al = f32(b.w & 255u) / 255.0; bits = face.z; P = mix(p, q, t); P2 = mix(p, q, t + dT); ${COLUMNS}
   M0 = R * M0; M1 = R * M1; M2 = R * M2; col = textureLoad(lit, vec2i(i32(k & 1023u), i32(k >> 10u)), 0).rgb;`
 // the light on every blob, one dot of a small picture each
 // own: it is not the cook, but somebody with a line in the table of things (room.js)
 const fnLit = (own) => wgslFn(/* wgsl */ `
-fn lit(at: vec2f, n: u32, bodyT: texture_2d<u32>, bones: texture_2d<f32>, T: texture_2d<f32>, ${own ? 'H: texture_2d<f32>, row: i32, ' : ''}tint: vec3f) -> vec4f { let k = u32(at.x) + u32(at.y) * 1024u; if (k >= n) { return vec4f(0.0); } ${WHERE}
+fn lit(at: vec2f, n: u32, bodyT: texture_2d<u32>, bones: texture_2d<f32>, faceT: texture_2d<u32>, T: texture_2d<f32>, ${own ? 'H: texture_2d<f32>, row: i32, ' : ''}tint: vec3f) -> vec4f { let k = u32(at.x) + u32(at.y) * 1024u; if (k >= n) { return vec4f(0.0); } ${WHERE}
   var col = vec3f(vec3u((b.w >> 8u) & 255u, (b.w >> 16u) & 255u, b.w >> 24u)) / 255.0; if (part == 3u) { col = mix(col, textureLoad(bones, vec2i(13, 2), 0).rgb, face.y); } let n0 = unpack4x8snorm(e.y); let N = normalize(R * n0.xyz); let ao = f32((e.z >> 8u) & 255u) / 255.0;
   let E = ${own ? 'carried(T, H, row, q, N, n0.w) * ao' : 'reach(T, q, N, ao, select(0.03, mix(0.008, 0.03, n0.w), part == 4u), n0.w)'}; return vec4f(enc(dec(col) * tint * E), 1.0); }`, [lib])
 // a blob of a place, two dots of its picture each: where it is and how it is turned; how long it is three ways, how dense it is, and its colour (yard.js)
@@ -181,7 +196,7 @@ const PLACE = `
   M0 = R[0] * s3.x; M1 = R[1] * s3.y; M2 = R[2] * s3.z; col = textureLoad(shine, vec2i(i32(id & 1023u), i32(id >> 10u)), 0).rgb;`
 // place: the first of them are a place's
 const projection = (place) => wgslFn(/* wgsl */ `
-fn splat${place ? 'P' : ''}(id: u32, corner: vec2f, V: mat4x4f, U: mat4x4f, Pm: mat4x4f, t: f32, dT: f32, size: vec2f, lens: vec2f, bodyT: texture_2d<u32>, bones: texture_2d<f32>, lit: texture_2d<f32>${place ? ', first: u32, ends: vec2u, parts: vec2i, geo: texture_2d<u32>, shine: texture_2d<f32>, H: texture_2d<f32>' : ''}) -> mat4x4f {
+fn splat${place ? 'P' : ''}(id: u32, corner: vec2f, V: mat4x4f, U: mat4x4f, Pm: mat4x4f, t: f32, dT: f32, size: vec2f, lens: vec2f, bodyT: texture_2d<u32>, bones: texture_2d<f32>, faceT: texture_2d<u32>, lit: texture_2d<f32>${place ? ', first: u32, ends: vec2u, parts: vec2i, geo: texture_2d<u32>, shine: texture_2d<f32>, H: texture_2d<f32>' : ''}) -> mat4x4f {
   var o = mat4x4f(vec4f(0.0, 0.0, 2.0, 1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
   var P: vec3f; var P2: vec3f; var M0: vec3f; var M1: vec3f; var M2: vec3f; var al: f32; var col: vec3f; var bits = 0.0;
   ${place ? `if (id < first) {${PLACE}
@@ -246,14 +261,14 @@ export class Splats {
     const lit = (this.lit = new THREE.RenderTarget(1024, d.H, { type: THREE.HalfFloatType, depthBuffer: false }))
     lit.texture.generateMipmaps = false
     lit.texture.minFilter = lit.texture.magFilter = THREE.NearestFilter
-    const bodyT = texture(t), bones = texture(who.tex), q = new THREE.NodeMaterial()
-    q.fragmentNode = fnLit(!!own)({ at: screenCoordinate.xy, n: uniform(n, 'uint'), bodyT, bones, T: texture(this.light.tex), ...(own ? { H: texture(own.H), row: uniform(own.row, 'int') } : {}), tint: u.tint })
+    const bodyT = texture(t), bones = texture(who.tex), faceT = texture(who.face?.tex || none), q = new THREE.NodeMaterial()
+    q.fragmentNode = fnLit(!!own)({ at: screenCoordinate.xy, n: uniform(n, 'uint'), bodyT, bones, faceT, T: texture(this.light.tex), ...(own ? { H: texture(own.H), row: uniform(own.row, 'int') } : {}), tint: u.tint })
     q.depthTest = q.depthWrite = q.fog = q.lights = false
     this.qLit = new THREE.QuadMesh(q)
     const col = varyingProperty('vec4', 'vCol'), off = varyingProperty('vec3', 'vOff')
     const more = place ? { first: uniform(place.n, 'uint'), ends: uniform(new THREE.Vector2(...place.ends), 'uvec2'), parts: uniform(new THREE.Vector2(...place.parts), 'ivec2'), geo: texture(place.tex), shine: texture(place.lit.texture), H: texture(own.H) } : {}
     m.vertexNode = Fn(() => {
-      const r = projection(!!place)({ ...more, id: attribute('order', 'uint'), corner: attribute('position', 'vec3').xy, V: cameraViewMatrix, U: u.next.element(cameraIndex), Pm: cameraProjectionMatrix, t: u.time.element(cameraIndex), dT: u.dT, size: u.size, lens: u.lens, bodyT, bones, lit: texture(lit.texture) }).toVar()
+      const r = projection(!!place)({ ...more, id: attribute('order', 'uint'), corner: attribute('position', 'vec3').xy, V: cameraViewMatrix, U: u.next.element(cameraIndex), Pm: cameraProjectionMatrix, t: u.time.element(cameraIndex), dT: u.dT, size: u.size, lens: u.lens, bodyT, bones, faceT, lit: texture(lit.texture) }).toVar()
       col.assign(r.element(int(1)))
       off.assign(r.element(int(2)).xyz)
       return r.element(int(0))
@@ -270,9 +285,9 @@ export class Splats {
     const mesh = new THREE.Mesh(g, m)
     mesh.frustumCulled = mesh.matrixAutoUpdate = false
     this.scene.add(mesh)
-    Object.assign(this, { mesh, order, n: all, who, place, data: { n, pos: d.sort.pos, rad: d.sort.rad, bi: d.sort.bi, bw: d.sort.bw, place: place && { n: place.n, pos: place.pos, rad: place.rad, ends: place.ends } } })
+    Object.assign(this, { mesh, order, n: all, who, place, data: { n, pos: d.sort.pos, rad: d.sort.rad, bi: d.sort.bi, bw: d.sort.bw, place: place && { n: place.n, pos: place.pos, rad: place.rad, ends: place.ends, main: place.main } } })
     try {
-      const code = `const make=${makeSorter.toString()};let S;onmessage=e=>{const d=e.data;if(d.data){S=make(d.data);return}const o=new Uint32Array(d.buf);const m=S(d.v,o,d.bones,d.M);postMessage({m,buf:d.buf},[d.buf])}`
+      const code = `const make=${makeSorter.toString()};let S;onmessage=e=>{const d=e.data;if(d.data){S=make(d.data);return}const o=new Uint32Array(d.buf);const m=S(d.v,o,d.bones,d.M,d.few);postMessage({m,buf:d.buf},[d.buf])}`
       this.worker = typeof Worker === 'undefined' || all < 5000 ? null : new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })))
       if (this.worker) {
         this.worker.onmessage = ({ data: { m, buf } }) => {
@@ -299,13 +314,13 @@ export class Splats {
   }
   // v: eye, right, up, forward, half-angles. now = don't wait for the worker
   sortFor(v, now) {
-    const bones = this.who.cur, M = this.place?.moves?.()
+    const bones = this.who.cur, M = this.place?.moves?.(), few = this.place?.few
     if (this.worker && !now) {
       if (this.wait) return
       this.wait = true
       const buf = this.buf || new ArrayBuffer(this.n * 4)
       this.buf = null
-      this.worker.postMessage({ v, buf, bones, M }, [buf])
-    } else this.set((this.sort ||= makeSorter(this.data))(v, this.order.array, bones, M))
+      this.worker.postMessage({ v, buf, bones, M, few }, [buf])
+    } else this.set((this.sort ||= makeSorter(this.data))(v, this.order.array, bones, M, few))
   }
 }

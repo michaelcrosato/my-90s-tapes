@@ -64,6 +64,19 @@
   "say.p_call1": "Bom dia. Ela ainda está brava por causa do teto?",
   "say.n_call2": "É o seu pai? Fala que eu tenho um pincel com o nome dele.",
   "say.p_call3": "Fala que eu não estou.",
-  "say.n_dial": "Para quem você está ligando? Todo mundo que você conhece está nesta cozinha."
+  "say.n_dial": "Para quem você está ligando? Todo mundo que você conhece está nesta cozinha.",
+  "ask.come": "Chega mais perto, vó. Aqui a luz é melhor.",
+  "say.a_come1": "Essa coisa ainda está gravando?",
+  "say.a_come2": "Já está perto demais. Minhas panquecas estão sozinhas.",
+  "say.n_self1": "Não precisa levantar. Eu ainda tenho pernas.",
+  "say.n_self2": "Pronto. E sem ajuda de ninguém.",
+  "want.face": "A vó, de perto",
+  "want.flip": "Uma panqueca no ar",
+  "want.stuck": "A que não desce",
+  "want.near": "A vó olhando para a câmera, a um braço de distância",
+  "want.butter": "A vó e a manteiga dela",
+  "want.sun": "A vó com o sol atrás dela",
+  "want.photo": "A foto dela com o seu pai, bem de perto",
+  "want.tv": "Uma TV dentro da TV dentro da TV"
  }
 }

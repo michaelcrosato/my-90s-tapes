@@ -21,7 +21,7 @@ GPUQueue.prototype.copyExternalImageToTexture = function (s, d, size) {
   this.writeTexture(d, s.source.getContext('2d').getImageData(0, 0, w, h).data, { bytesPerRow: w * 4 }, { width: w, height: h })
 }
 let dev, tex
-const ctx = { configure(o) { ctx.format = o.format }, unconfigure() {}, getConfiguration: () => null, getCurrentTexture: () => (tex ||= dev.createTexture({ size: [canvas.width, canvas.height], format: ctx.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC })) }
+const ctx = { configure(o) { ctx.format = o.format }, unconfigure() {}, getConfiguration: () => null, getCurrentTexture: () => (tex?.width === canvas.width && tex.height === canvas.height ? tex : tex = dev.createTexture({ size: [canvas.width, canvas.height], format: ctx.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC })) }
 export const canvas = { width: W, height: H, style: {}, getContext: () => ctx, addEventListener() {}, removeEventListener() {} }
 export async function open(N) {
   const r = await build({ stdin: { contents: `export { start } from './src/main.js'; export { default as tape } from './tapes/${TAPE}/tape.js'`, resolveDir: root }, bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'error' })

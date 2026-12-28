@@ -195,3 +195,11 @@ export function* takes(c, sim, o) {
   c.lean = [0.05, 0.12, 0]
   yield* c.accept(sim, o, L, [0.24, TOP, 0.88])
 }
+// both hands free
+export function* lets(c) {
+  c.stop('left')
+  yield* letGo(c)
+  if (c.things.pan.held) yield* putDown(c)
+  c.run(c.rest(L, 0.6), 'arm')
+  yield* c.rest(R, 0.6)
+}

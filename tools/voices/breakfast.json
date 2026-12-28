@@ -283,5 +283,30 @@
   "voice": "old_woman",
   "text": "Who are you calling? Everybody you know is in this room.",
   "seed": 92
+ },
+ "q_come": {
+  "voice": "boy_teen",
+  "text": "Come closer, Grandma. The light's better here.",
+  "seed": 101
+ },
+ "a_come1": {
+  "voice": "old_woman",
+  "text": "Is that thing still running?",
+  "seed": 102
+ },
+ "a_come2": {
+  "voice": "old_woman",
+  "text": "That's close enough. My pancakes are lonely.",
+  "seed": 103
+ },
+ "n_self1": {
+  "voice": "old_woman",
+  "text": "Don't you get up. I've still got legs.",
+  "seed": 104
+ },
+ "n_self2": {
+  "voice": "old_woman",
+  "text": "There. And no help from anybody.",
+  "seed": 105
  }
 }

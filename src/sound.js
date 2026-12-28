@@ -41,7 +41,7 @@ export class Sound {
       }
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1
     this.out = g(0, C.destination)
-    const lim = C.createDynamicsCompressor()
+    const lim = (this.whole = C.createDynamicsCompressor())
     lim.threshold.value = -5
     lim.knee.value = 3
     lim.ratio.value = 14

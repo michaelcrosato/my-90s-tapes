@@ -95,8 +95,16 @@
   "say.w_n_give": "Bukan, bukan. Tempatnya di lokomotif. Di pegangan, dekat tangga.",
   "say.w_n_any": "Oh. Ini bagian dari wawancara?",
   "about.nobody": "Kedua orang ini tidak ada, dan semua ini tidak pernah terjadi.",
-  "about.cook": "Masing-masing berawal dari satu gambar buatan AI pembuat gambar. AI kedua mengubah gambar itu menjadi 39.000 gumpalan warna lembut berbentuk manusia, yang digantungkan pada kerangka. Gerakan hasil rekaman menggerakkan kerangka itu. Mulutnya mengikuti suara, dan suaranya pun dibuat oleh AI.",
+  "about.cook": "Masing-masing berawal dari satu gambar buatan AI pembuat gambar. AI kedua mengubah gambar itu menjadi 58.000 gumpalan warna lembut berbentuk manusia, yang digantungkan pada kerangka. AI ketiga membuat ulang wajah mereka dari jarak dekat. Gerakan hasil rekaman menggerakkan kerangka itu. Mulutnya mengikuti suara, dan suaranya pun dibuat oleh AI.",
   "about.room": "Emplasemen kereta ini tempat sungguhan, difoto dari segala sisi dan diubah menjadi 600.000 gumpalan lagi. Halaman ini juga tahu di mana tanahnya dan apa saja yang padat, jadi kita bisa berjalan mengelilingi lokomotif dan naik ke atasnya. Kerucut dan weselnya juga bagian dari foto-foto itu, tetapi tetap bisa bergerak. Barang-barang di atas peti, dan batu-batunya, bisa diambil, diberikan, atau dilempar.",
-  "about.camera": "Lalu semuanya direkam. Halaman ini menghitung apa yang dilakukan cahaya di dalam lensa kamkorder tahun 1991, di sensornya, dan di pitanya, enam puluh kali per detik. Matikan kameranya di menu untuk melihat bedanya, dan lihat semua ini terbuat dari apa."
+  "about.camera": "Lalu semuanya direkam. Halaman ini menghitung apa yang dilakukan cahaya di dalam lensa kamkorder tahun 1991, di sensornya, dan di pitanya, enam puluh kali per detik. Matikan kameranya di menu untuk melihat bedanya, dan lihat semua ini terbuat dari apa.",
+  "want.hidden": "Pria yang tidak mau dikenali",
+  "want.ellen": "Ellen dari dekat",
+  "want.cab": "Kabin yang kosong",
+  "want.hat": "Topinya, kembali di pagar besi",
+  "want.deck": "Seseorang di bawah, direkam dari atas lokomotif",
+  "want.lamp": "Dia di malam hari, disorot lampu kameramu",
+  "want.lantern": "Lentera yang menyala",
+  "want.start": "Saat mesinnya menyala"
  }
 }

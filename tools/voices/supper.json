@@ -258,5 +258,30 @@
   "voice": "man_southern",
   "text": "Put it down, honey. I said supper, not takeout.",
   "seed": 92
+ },
+ "q_come": {
+  "voice": "woman_warm",
+  "text": "Come over here, Ray. I want to see your face.",
+  "seed": 101
+ },
+ "a_come1": {
+  "voice": "man_southern",
+  "text": "Why? Is there something on it?",
+  "seed": 102
+ },
+ "a_come2": {
+  "voice": "man_southern",
+  "text": "If that steak burns, you're eating it.",
+  "seed": 103
+ },
+ "n_self1": {
+  "voice": "man_southern",
+  "text": "Never mind, honey. I'll get it myself.",
+  "seed": 104
+ },
+ "n_self2": {
+  "voice": "man_southern",
+  "text": "There you are, old friend.",
+  "seed": 105
  }
 }

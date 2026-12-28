@@ -47,6 +47,7 @@ export class Sim {
     this.focus = 1.1
     this.lens = 0.001
     this.torch = tape.lit || 0 // the camera's own lamp
+    this.moods = Object.fromEntries(Object.entries(tape.feels || {}).flatMap(([mood, l]) => l.split(' ').map((k) => [k, mood])))
     this.masks = { ...tape.masks } // whose face is hidden
     this.lit = 0
     this.lamps = 0 // which of the tape's lights are on
@@ -63,7 +64,11 @@ export class Sim {
     this.uses = new Uses(this)
     this.talk = new Talk(tape, words, {
       busy: () => this.who.doing('act') || this.who.walking,
-      said: (line) => this.events.push('said:' + line),
+      said: (line) => {
+        this.events.push('said:' + line)
+        const mood = this.moods[line]
+        if (mood) this.who.face?.be(mood, words[line][1] + 0.9)
+      },
       does: (o) => this.does(o),
     })
     this.cut()
@@ -90,7 +95,7 @@ export class Sim {
     // whoever throws things about hears of it as soon as they have landed
     if (what === 'throw') this.flew = k > 0.35 ? this.t : -99
     if (/^knock/.test(what) && this.t - (this.flew ?? -99) < 3) { this.flew = -99; this.tell('throw') }
-    if (/^hits/.test(what)) { this.who.flinch = Math.min(1, 0.4 + k * 0.2); if (!this.who.doing('act')) this.glance = { at: null, until: this.t + 2.5 } }
+    if (/^hits/.test(what)) { this.who.face?.be('startled', 0.9); this.who.flinch = Math.min(1, 0.4 + k * 0.2); if (!this.who.doing('act')) this.glance = { at: null, until: this.t + 2.5 } }
     this.tape.happens?.(this, what, k, p && at)
   }
   // tape.notes: what the cook says about what one does, each once, and not all at the same time
@@ -294,7 +299,7 @@ export class Sim {
     // where the cook looks: at the work, at whoever films while talking or being talked to, and now and then up from it anyway
     const work = who.sees ?? (this.glance?.until > this.t ? null : talk.line && talk.line[0] !== 'q' ? null : who.doing('act') ? null : !talk.busy && noise(this.t * 0.23, 90) < 0.32 ? tape.rest : null)
     who.mind = typeof work === 'string' ? tape.places[work](who) : null
-    who.step(dt, this.eye || tape.eye, talk.voice)
+    who.step(dt, this.eye || tape.eye, talk.voice, talk.lips)
     tape.step(this, dt)
     this.uses.wind(!this.auto && this.input.drop, dt)
     this.lit = ease(this.lit, this.torch, this.torch ? 9 : 26, dt)

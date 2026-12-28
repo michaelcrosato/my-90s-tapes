@@ -30,6 +30,9 @@ export class Menu {
     if (this.page === 'main')
       return [
         { id: 'film', label: t('menu.film'), press: () => this.shut() },
+        { id: 'rec', label: t(on.reel.on ? 'menu.stop' : 'menu.rec'), press: () => { this.shut(); on.rec() } },
+        ...(on.reel.film ? [{ id: 'reel', label: t('menu.reel'), press: () => on.read('reel') }] : []),
+        ...(on.wanted.list.length ? [{ id: 'list', label: t('menu.list'), value: on.wanted.got + '/' + on.wanted.list.length, press: () => on.read('label') }] : []),
         ...(on.D.tape.menu?.(s, on, t, yes) || [
           { id: 'trick', label: t('menu.trick'), press: () => { this.shut(); on.trick() } },
           { id: 'lamps', label: t('menu.lamps'), value: t('lamps.' + s.lamps), turns: true, turn: (by) => on.lamps(by) },
@@ -77,6 +80,7 @@ export class Menu {
           ]
         : []),
       ...(document.fullscreenEnabled ? [{ id: 'full', label: t('set.full'), value: yes(!!document.fullscreenElement), turns: true, turn: () => on.full() }] : []),
+      { id: 'fast', label: t('do.info'), press: () => on.read('speed') },
       { id: 'back', label: t('set.back'), press: () => this.show('main') },
     ]
   }

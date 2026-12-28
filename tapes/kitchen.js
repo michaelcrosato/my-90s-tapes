@@ -74,6 +74,8 @@ export function wishes(sim, dt) {
   const free = !talk.busy && !who.doing('act')
   // something from the refrigerator, please
   if (!s.wished && s.own > 24 && free && talk.rest > 2.5) { s.wished = true; sim.heard.has('n_wish') || (sim.heard.add('n_wish'), talk.note('n_wish')) }
+  // and if nobody goes, he goes himself
+  if (s.wished && !s.went && free && talk.rest > 4 && (s.waits = (s.waits || 0) + dt) > 38) { s.went = true; const o = sim.things.list[sim.tape.wish]; if (o && sim.things.cellOf(o)?.n === 'fridge' && !o.held && !o.gone && !o.awake && !sim.heard.has('n_self1')) { sim.heard.add('n_self1'); sim.act('fetch') } }
   if (!s.call && s.own > 80 && free && talk.rest > 3 && !sim.heard.has('q_hello')) Object.assign(s, { call: 1, rang: 0, next: 0 })
   if (s.call === 1) {
     s.rang += dt
@@ -84,6 +86,118 @@ export function wishes(sim, dt) {
   if (s.call === 2 && !talk.busy) { sim.heard.add('q_hello'); hangs(sim) }
   if (s.dial && sim.t - s.dial > 2.1) { s.dial = 0; sim.happens('hang', 1, PHONE) }
 }
+
+// ---------------------------------------------------------------- whoever cooks leaves the stove for once
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+// something said while something is done, and until it has been said
+export function* says(sim, line) {
+  sim.talk.plan.push({ over: line })
+  sim.talk.wait = 0.12
+  do yield; while (sim.talk.busy)
+}
+export function* goes(c, [x, z], near = 0.12) {
+  c.walk(x, z, near)
+  do yield; while (c.walking || c.speed > 0.12)
+}
+// a step to the side, or back, without turning
+export function* steps(c, at) {
+  c.beside = at
+  do yield; while (c.beside)
+}
+// turns there, feet and all. to: says which way
+export function* turns(c, to) {
+  c.facing = to
+  for (let t = 0; t < 2.4 && Math.abs(wrap((to?.() ?? c.home) - c.head)) > 0.14; ) t += yield
+}
+// where one stands before a camera: about far away from it, where there is room, and nearer to him than the other places like that
+function before(sim, c, far) {
+  const { floor } = sim.room, [ex, , ez] = sim.eye
+  let best = null, least = 1e9
+  for (let k = 0; k < 24; k++) for (const r of [far, far * 1.25]) {
+    const a = (k / 24) * 2 * Math.PI, p = [ex + Math.sin(a) * r, ez + Math.cos(a) * r], q = floor.at(...p)
+    if (q < 0.24 || !floor.open(p, [ex, ez], 0.1)) continue
+    const way = floor.path(c.at, p), long = way.reduce((s, v, i) => (i ? s + Math.hypot(v[0] - way[i - 1][0], v[1] - way[i - 1][1]) : 0), 0) + 1.5 * (r - far) + 0.8 * Math.max(0, 0.34 - q)
+    if (long < least) { least = long; best = p }
+  }
+  return best
+}
+// over to whoever films, for a good look at the camera, and back to work. lets: puts down whatever is in his hands
+export const comes = (lets) => function* (c, sim) {
+  const at = before(sim, c, 0.92), to = () => Math.atan2(sim.eye[0] - c.at[0], sim.eye[2] - c.at[1])
+  yield* lets(c)
+  c.lean = [0, 0, 0]
+  c.sees = null
+  c.away = true
+  if (at) yield* goes(c, at)
+  yield* turns(c, to)
+  c.face?.be('wonders', 2.4)
+  yield* says(sim, 'a_come1')
+  yield* c.wait(0.5)
+  c.face?.be('glad', 3.2)
+  c.lean = [0.10, 0, 0] // a little nearer still
+  yield* c.wait(1.7)
+  c.lean = [0, 0, 0]
+  c.face?.be('sly', 3)
+  yield* says(sim, 'a_come2')
+  c.facing = null
+  yield* goes(c, c.spot, 0.07)
+  c.away = false
+  yield* turns(c, null)
+}
+// Gets out of the refrigerator what nobody has brought him, and puts it down about where near says
+export const fetches = (lets, name, near) => function* (c, sim) {
+  const { things } = sim, d = things.doors.fridge, o = things.list[name], V = (...a) => new THREE.Vector3(...a), shoulder = () => V().setFromMatrixPosition(c.G[17]), left = () => -Math.PI / 2
+  c.run(says(sim, 'n_self1'), 'word')
+  yield* lets(c)
+  c.lean = [0, 0, 0]
+  c.sees = null
+  c.away = true
+  // beside the door, so that it can swing past him
+  yield* goes(c, [-1.24, 2.3], 0.08)
+  yield* turns(c, () => left() + 0.25)
+  if (d.to < 0.5) yield* c.pulls(d, 1, 0, things, 0.6)
+  yield* steps(c, [-1.46, 2.56])
+  yield* turns(c, () => Math.atan2(o.M.elements[12] - c.at[0], o.M.elements[14] - c.at[1]))
+  const got = !o.held && !o.gone && things.cellOf(o)?.n === 'fridge'
+  if (got) {
+    c.lean = [0.42, 0, 0]
+    yield* c.wait(0.3)
+    const from = shoulder().sub(o.middle()).normalize()
+    yield* c.reach(1, c.along(c.best(1, c.ways(o, 1, from)), o.M), 0.75, 0.05)
+    things.lift(o)
+    c.hold(1, name)
+    things.event('take:' + o.snd, 1, o.middle())
+    // before his chest from here on, whichever way he goes
+    const back = o.held.off.clone().invert(), G = new THREE.Matrix4(), one = V(1, 1, 1), h = c.hands[1], g = { p: V(), q: new THREE.Quaternion() }, M0 = o.M.clone(), turn0 = c.head, own = new THREE.Quaternion().setFromRotationMatrix(M0), T = new THREE.Quaternion(), up = V(0, 1, 0)
+    const keep = () => { const p = V(0.02, -0.33, 0.33).applyAxisAngle(up, c.head).add(shoulder()); T.setFromAxisAngle(up, c.head - turn0).multiply(own); G.multiplyMatrices(new THREE.Matrix4().compose(p.sub(o.c.clone().applyQuaternion(T)), T, one), back).decompose(g.p, g.q, one); return g }
+    const p0 = h.p.clone(), q0 = h.q.clone()
+    h.to = null
+    c.lean = [0.05, 0, 0]
+    for (let t = 0; t < 0.8; ) { t += yield; const w = keep(), k = Math.min(1, t / 0.8), e = k * k * (3 - 2 * k); h.p.lerpVectors(p0, w.p, e); h.q.slerpQuaternions(q0, w.q, e) }
+    h.to = keep
+  }
+  c.lean = [0, 0, 0]
+  // and shuts it: even the cold is worth something
+  yield* steps(c, [-1.18, 2.34])
+  yield* turns(c, () => Math.atan2(d.handle.x - c.at[0], d.handle.z - c.at[1]) - 0.3)
+  yield* c.pulls(d, 0, 0, things, 0.5)
+  c.facing = null
+  yield* goes(c, c.spot, 0.07)
+  c.away = false
+  yield* turns(c, null)
+  if (got) {
+    const at = things.room(o, near, shoulder(), 0.6), M0 = o.M.clone(), M1 = new THREE.Matrix4().compose(V(at[0], at[1] + 0.004 - Math.min(0, o.c.y - o.size.y / 2), at[2]), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.4), V(1, 1, 1)), p = V(), q = new THREE.Quaternion(), s = V(), p1 = V(), q1 = new THREE.Quaternion()
+    M0.decompose(p, q, s); M1.decompose(p1, q1, s)
+    yield* c.carry(name, (t, k) => { const e = k * k * (3 - 2 * k), r = p.clone().lerp(p1, e); r.y += 0.06 * Math.sin(Math.PI * k); return new THREE.Matrix4().compose(r, q.clone().slerp(q1, e), V(1, 1, 1)) }, 0.9)
+    c.drop(name, M1)
+    things.wake(o)
+    things.event('put:' + o.snd, 1, o.middle())
+    c.run(says(sim, 'n_self2'), 'word')
+    yield* c.rest(1, 0.6)
+  }
+}
+// the camera keeps an eye on somebody who walks about
+export const follow = (sim) => ({ eye: sim.eye, at: sim.who.skull(0, -0.03, 0.04), fov: sim.who.speed > 0.15 ? 46 : 34, rate: 1.5 })
 
 // ---------------------------------------------------------------- walks through it, for when nobody has the camera
 const P = (o) => o.toArray()

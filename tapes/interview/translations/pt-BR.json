@@ -95,8 +95,16 @@
   "say.w_n_give": "Não, não. O lugar dele é na locomotiva. No corrimão, ao lado dos degraus.",
   "say.w_n_any": "Ah. Isso faz parte da entrevista?",
   "about.nobody": "Estas duas pessoas não existem, e nada disto aconteceu.",
-  "about.cook": "Cada uma começou como uma única imagem, feita por uma IA que gera imagens. Uma segunda IA transformou essa imagem em 39.000 manchas suaves de cor em forma de pessoa, presas a um esqueleto. Movimentos gravados mexem o esqueleto. A boca segue a voz, e as vozes também são feitas por uma IA.",
+  "about.cook": "Cada uma começou como uma única imagem, feita por uma IA que gera imagens. Uma segunda IA transformou essa imagem em 58.000 manchas suaves de cor em forma de pessoa, presas a um esqueleto. Uma terceira refez os rostos, desta vez de perto. Movimentos gravados mexem o esqueleto. A boca segue a voz, e as vozes também são feitas por uma IA.",
   "about.room": "O pátio de trens é um lugar real, fotografado por todos os lados e transformado em mais 600.000 dessas manchas. A página também sabe onde fica o chão e o que é sólido: por isso dá para dar a volta inteira na locomotiva e subir nela. O cone e o desvio também fazem parte dessas fotografias, e mesmo assim se mexem. O que está em cima do caixote, e as pedras, dá para pegar, entregar ou jogar.",
-  "about.camera": "Depois tudo é filmado. A página calcula o que a luz faz na lente de uma filmadora de 1991, no sensor e na fita, sessenta vezes por segundo. Tire a câmera no menu para ver a diferença, e deixe que ela mostre do que tudo é feito."
+  "about.camera": "Depois tudo é filmado. A página calcula o que a luz faz na lente de uma filmadora de 1991, no sensor e na fita, sessenta vezes por segundo. Tire a câmera no menu para ver a diferença, e deixe que ela mostre do que tudo é feito.",
+  "want.hidden": "O homem que não quer ser reconhecido",
+  "want.ellen": "A Ellen, de perto",
+  "want.cab": "A cabine vazia",
+  "want.hat": "O boné dele, de volta no corrimão",
+  "want.deck": "Alguém lá embaixo, filmado de cima da locomotiva",
+  "want.lamp": "Ele à noite, na luz da sua câmera",
+  "want.lantern": "O lampião aceso",
+  "want.start": "A hora em que ela liga"
  }
 }

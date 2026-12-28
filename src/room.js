@@ -141,6 +141,8 @@ const which = wgslFn(/* wgsl */ `fn which(w: f32) -> vec2f { let i = round(w * 6
 const held = wgslFn(/* wgsl */ `fn held(p: vec3f, w: f32, id: vec2f, t: f32, H: texture_2d<f32>) -> vec3f { let y = i32(id.x); var o = vec3f(0.0); for (var k = 0; k < 2; k++) { let q = o; let x = k * 4; o = textureLoad(H, vec2i(x, y), 0).xyz * p.x + textureLoad(H, vec2i(x + 1, y), 0).xyz * p.y + textureLoad(H, vec2i(x + 2, y), 0).xyz * p.z + textureLoad(H, vec2i(x + 3, y), 0).xyz * w; if (k == 1) { o = mix(q, o, t); } } return o; }`)
 // where a corner is: positions are kept as shares of the box they are all in
 const corner = (m) => locate({ a: attribute('position', 'vec4'), lo: uniform(new THREE.Vector3(...m.lo)), sz: uniform(new THREE.Vector3(...m.size)) })
+// where the table of light has every lamp, and whether it is a colour or only a strength that is written there
+const LAMPS = [24, 25, 26, 27, 28, 29, 30, 31, 9].map((i) => [i, true]).concat([0, 2, 4].map((i) => [i, false]))
 // One place of any kind: a table with a line for everything in it that can move, and a list of what lies about
 export class Place {
   // names: whatever has a line
@@ -178,6 +180,24 @@ export class Place {
   }
   step() {
     this.thingT.needsUpdate = true
+  }
+  // Works out all the light together, or for every picture only the next of so many strips of it: a shadow that comes a few sixtieths of a second
+  // late is not seen. A lamp that is switched on is, so then all of it is done at once. jobs: [what works it out, where to]
+  freshen(...jobs) {
+    const R = this.renderer, A = this.light.a, clear = R.autoClear,
+      now = LAMPS.map(([i, colour]) => (colour ? A[i * 4] + A[i * 4 + 1] + A[i * 4 + 2] : A[i * 4 + 3])),
+      n = this.whole || !this.last || now.some((v, i) => Math.abs(v - this.last[i]) > 0.4 * Math.max(v, this.last[i]) + 0.004) ? 1 : this.parts || 1
+    if (n === 1) { this.last = now; this.whole = false }
+    this.strip = ((this.strip || 0) + 1) % n
+    R.autoClear = n === 1
+    for (const [q, t] of jobs) {
+      const h = Math.ceil(t.height / n), y = this.strip * h
+      t.scissor.set(0, y, t.width, Math.min(h, t.height - y))
+      t.scissorTest = n > 1
+      R.setRenderTarget(t)
+      q.render(R)
+    }
+    R.autoClear = clear
   }
   // everything that lies about, as rods: [from, to, how thick]
   lie(list) {
@@ -232,10 +252,12 @@ export class Room extends Place {
     r.shade = target(S, S, { type: THREE.UnsignedByteType })
     const LS = small ? 1024 : J.lightSize
     r.live = target(LS, LS)
+    r.LS = LS
+    r.wide = uniform(new THREE.Vector2(LS, LS))
     const p = screenCoordinate.xy, sh = texture(r.shade.texture), feed = texture(tv), pn = { p, pos: texture(r.pos.texture), nor: texture(r.nor.texture), T }
     r.qShade = quad(fnShade({ ...pn, rest: texture(r.rest.texture) }))
     r.qRest = quad(fnRest({ ...pn, Q: texture(r.lyingT) }))
-    r.qLive = quad(fnLive(J)({ p, ...Object.fromEntries(lights.map((t, i) => ['l' + i, texture(t)])), part: texture(part), sh, ss: sampler(sh), size: uniform(new THREE.Vector2(LS, LS)), T, tv: feed }))
+    r.qLive = quad(fnLive(J)({ p, ...Object.fromEntries(lights.map((t, i) => ['l' + i, texture(t)])), part: texture(part), sh, ss: sampler(sh), size: r.wide, T, tv: feed }))
     const a1 = attribute('a1', 'vec4'), a2 = attribute('a2', 'vec4'), at = attribute('position', 'vec4'), place = (moving) => corner(moving ? J.moving : J), material = r.coat({ cams, light, live: r.live.texture, layers, env, tv }), mat = material(false), some = (from, n) => {
       const g = new THREE.BufferGeometry()
       for (const k in still.attributes) g.setAttribute(k, still.attributes[k])
@@ -293,16 +315,21 @@ export class Room extends Place {
   }
   // before the picture is taken: who stands in whose light, and all the light together
   relight() {
-    if (this.slow && (this.skip = !this.skip)) return // a shadow that comes a sixtieth of a second late is not seen
     const R = this.renderer
     if (this.stale) {
       this.stale = false
       R.setRenderTarget(this.rest)
       this.qRest.render(R)
     }
-    R.setRenderTarget(this.shade)
-    this.qShade.render(R)
-    R.setRenderTarget(this.live)
-    this.qLive.render(R)
+    this.freshen([this.qShade, this.shade], [this.qLive, this.live])
+  }
+  // how much work the light is: strips it is done in, and the size of the light map, 1 being all it has
+  ease(parts, size) {
+    this.parts = parts
+    const w = this.LS * size
+    if (this.live.width === w) return
+    this.live.setSize(w, w)
+    this.wide.value.set(w, w)
+    this.whole = true
   }
 }

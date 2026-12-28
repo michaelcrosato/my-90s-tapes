@@ -11,7 +11,7 @@ const blend = (A, B, k) => { const p = V(), q = Q(), s = V(), p1 = V(), q1 = Q()
 
 export class You extends Cook {
   constructor(d, room, things) {
-    super(d, { listen: [['none', 0]], talk: [], wide: 0, gaze: [0, 0], jaw: 0, elbows: 0.75 }, room, things)
+    super(d, { listen: [['none', 0]], talk: [], wide: 0, elbows: 0.75 }, room, things)
     this.what = things // all of it, doors too
     this.mine = null // what is in it
     this.spin = [0, 0] // how it has been turned to look at
@@ -79,19 +79,6 @@ export class You extends Cook {
   // from where it comes, seen from the thing: from the left, from below, and from here
   get from() {
     return this.ahead.multiplyScalar(-0.5).addScaledVector(this.right, -0.62).addScaledVector(UP, -0.35).normalize()
-  }
-  // a handle: which way it runs and how thick it is
-  door(d) {
-    const p = d.handle, on = V(...d.out).applyMatrix4(M4().extractRotation(d.M)), side = V().crossVectors(UP, d.snd === 'chair' ? V(...d.axis) : on).normalize(), bar = (r, a, wide = 2.6) => [a, a.clone().negate()].flatMap((a) => this.round(L, hold('carry', r), p, a, on.clone().negate(), wide, 13))
-    if (/fridge|micro/.test(d.snd)) return this.best(L, bar(0.011, UP.clone(), 3.2))
-    if (d.snd === 'chair') return this.best(L, bar(0.014, side))
-    if (d.snd === 'door') return this.best(L, this.knob(p, on, side, hold('ball', 0.036)))
-    if (d.kind === 'turn') return this.best(L, this.knob(p, on, side, hold('tips', 0.012)))
-    return this.best(L, bar(0.008, side))
-  }
-  // something without a direction of its own, on a wall that looks to `on`: from all round, and more or less straight at it
-  knob(p, on, side, g) {
-    return Array.from({ length: 12 }, (_, k) => side.clone().applyAxisAngle(on, (k * Math.PI) / 6)).flatMap((a) => [0, 0.4, 0.8].map((t) => this.grasp(L, g, p, a, on.clone().negate().applyAxisAngle(a, -t))))
   }
   // where whatever is in the hand is kept: low on the left, or, to look at it, before the lens
   keep(o) {
@@ -161,17 +148,10 @@ export class You extends Cook {
     this.acts = []
     this.run(gen, 'act')
   }
+  // a door, a drawer: with the hand on its handle, or with a push of whatever is in it
   *use(d, to) {
-    if (!this.mine) {
-      const way = this.door(d), off = way.p.clone().sub(d.handle), back = Q().setFromRotationMatrix(d.M).invert(), q = Q(), g = { p: V(), q: Q() }
-      yield* this.reach(L, this.along(way, d.M), 0.34, 0.02)
-      // it swings, and the hand turns on its handle: by a third as much
-      this.hands[L].to = () => { q.setFromRotationMatrix(d.M).multiply(back).slerp(Q(), 0.66); g.p.copy(off).applyQuaternion(q).add(d.handle); g.q.copy(q).multiply(way.q); return g }
-    }
-    this.what.toggle(d.name, to)
-    if (this.mine) return
-    yield* this.wait(d.kind === 'slide' ? 0.42 : 0.34)
-    this.run(this.rest(L, 0.5), 'arm')
+    if (this.mine) this.what.toggle(d.name, to)
+    else yield* this.pulls(d, to, L, this.what)
   }
   // a switch, a knob, a button. at: where, dir: which way it is pushed
   *press(at, dir, done) {

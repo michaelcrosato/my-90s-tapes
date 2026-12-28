@@ -11,7 +11,7 @@ for (const tape of process.argv[2] ? [process.argv[2]] : ['interview', 'supper',
 const night = tape === 'supper',
   yard = tape === 'interview',
   kept = tape + '-tape.settings',
-  rows = yard ? 10 : 9
+  rows = yard ? 12 : 11
 const ok = (what, right, more = '') => {
   if (right) return void good++
   bad++
@@ -279,6 +279,27 @@ const session = async (o) => {
   }
   await S(() => D.sim.cut())
   await S(() => { D.sim.lamps && D.sim.switch(0); D.sim.hand(true) })
+  // ---- the recorder, and the label
+  await key('KeyR')
+  ok('R: it records', await S(() => D.reel.on))
+  ok('and says so', /REC 0:0/.test(await said()), await said())
+  // (as if the camera saw nothing but what is wanted)
+  await S(() => { for (const w of D.wanted.list.slice(0, 2)) w.there = () => true })
+  ok('what is on the label is ticked off', await until(() => D.wanted.got >= 1 && /✓/.test(document.querySelector('#say').textContent), 12000), await said())
+  await S(() => { for (const w of D.wanted.list) w.there = () => false; D.sim.idle = 19.8 })
+  await wait(900)
+  ok('nobody takes the camera away from somebody who records', await S(() => !D.sim.auto && D.reel.on))
+  await key('KeyR')
+  ok('R: the film is there', await until(() => !document.querySelector('#reel').hidden && D.reel.film?.blob.size > 2000, 30000), await S(() => [D.reel.film?.type, D.reel.film?.blob.size]))
+  ok('first it is wound back, then it plays', await until(() => document.querySelector('#rew').hidden && !document.querySelector('#film').paused, 30000), await S(() => [document.querySelector('#rew').hidden, document.querySelector('#film').paused, document.querySelector('#film').error?.message]))
+  const [down] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.click('#save')])
+  ok('Save: a file', /-tape-\d{8}-\d{6}\.(mp4|webm)$/.test(down?.suggestedFilename() || ''), down?.suggestedFilename())
+  await key('Escape')
+  ok('Esc: put away', await S(() => document.querySelector('#reel').hidden && !D.menu.open))
+  await key('KeyL')
+  ok('L: the label, with what is still wanted', await S(() => !document.querySelector('#label').hidden && document.querySelectorAll('#shots li').length === D.wanted.list.length && document.querySelectorAll('#shots .got').length === D.wanted.got && D.wanted.got > 0))
+  await key('KeyL')
+  ok('L: put away', await S(() => document.querySelector('#label').hidden))
   await key('KeyM')
   ok('M: silent', (await set('sound')) === 0)
   await key('KeyM')
@@ -294,14 +315,16 @@ const session = async (o) => {
   const e0 = await S(() => D.sim.eye[2])
   await key('KeyW', 300)
   ok('W in the menu: up, and nobody walks', await S((e) => D.menu.at.main === D.menu.rows().length - 1 && Math.abs(D.sim.eye[2] - e) < 0.02, e0), await S(() => [D.menu.at.main, D.sim.eye[2]]))
-  await S(() => (D.menu.at.main = 0))
+  const hour = yard ? 'time' : 'lamps'
+  await S((id) => (D.menu.at.main = row(id) - 2), hour)
   await key('ArrowDown')
   await key('ArrowDown')
   await key('ArrowRight')
   ok('arrows: other lamps, or another hour', await S((yard) => (yard ? D.sim.scene.time === 'night' : D.sim.lamps === 1) && D.menu.open, yard))
   await key('ArrowLeft')
   ok('and back', await S((yard) => (yard ? D.sim.scene.time === 'day' : D.sim.lamps === 0), yard))
-  for (let i = 0; i < (yard ? 5 : 4); i++) await key('ArrowDown', 20)
+  await S(() => (D.menu.at.main = row('set') - 1))
+  await key('ArrowDown', 20)
   await key('Enter')
   ok('Enter: settings', await S(() => D.menu.page === 'set'))
   await key('ArrowLeft')
@@ -311,9 +334,17 @@ const session = async (o) => {
   ok('Esc: back a page', await S(() => D.menu.page === 'main'))
   await S(() => (D.menu.at.main = row('keys')))
   await key('Enter')
-  ok('controls: a sheet of paper', await S(() => !document.querySelector('#keys').hidden && document.querySelectorAll('#rows li').length === 18))
+  ok('controls: a sheet of paper', await S(() => !document.querySelector('#keys').hidden && document.querySelectorAll('#rows li').length === 20))
   await key('Escape')
   ok('Esc: put away, and the menu is still there', await S(() => document.querySelector('#keys').hidden && D.menu.page === 'main'))
+  await S(() => D.menu.show('set'))
+  await S(() => (D.menu.at.set = row('fast')))
+  await key('Enter')
+  ok('how fast it runs, in numbers', await S(() => !document.querySelector('#speed').hidden && document.querySelectorAll('#numbers dt').length === 9 && !/undefined|NaN/.test(document.querySelector('#numbers').textContent)), await S(() => document.querySelector('#numbers').textContent))
+  await p.click('#copy')
+  ok('and they can be copied', await until(() => /Copied/.test(document.querySelector('#copy').textContent), 4000))
+  await key('Escape')
+  await S(() => D.menu.show('main'))
   await S(() => (D.menu.at.main = row('about')))
   await key('Enter')
   ok('how it works', await S(() => !document.querySelector('#about').hidden && /do(es)? not exist/.test(document.querySelector('#about').textContent)))
@@ -408,7 +439,7 @@ const session = async (o) => {
     const r = await S(() => { const c = document.querySelector('#c'), b = c.getBoundingClientRect(); return [b.width === innerWidth && b.height === innerHeight, Math.abs(c.width / c.height / (innerWidth / innerHeight) - 1), Math.abs(D.rec.aspect / (innerWidth / innerHeight) - 1)] })
     ok(`${w} × ${h}: the picture is as big as the window`, r[0] && r[1] < 0.01 && r[2] < 0.01, r)
   }
-  ok('it keeps its settings under its own name only', await S((k) => Object.keys(localStorage).every((x) => x === k), kept))
+  ok('it keeps its settings, and the shots one has got, under its own name only', await S((k) => Object.keys(localStorage).every((x) => x === k || x === k.replace('settings', 'shots')), kept))
   ok('nothing went wrong', !errors.length, errors)
   ok('and nothing was loaded from anywhere', !asked.length, asked)
   await browser.close()
@@ -474,10 +505,20 @@ const session = async (o) => {
     ok('and that ends', await until(() => !D.who.doing('act'), 40000))
   }
   await press(2)
-  ok('□: film', await S(() => D.rec.device === 'film'))
+  ok('□: it records', await S(() => D.reel.on))
+  await wait(700)
   await press(2)
+  ok('□: and stops, and what it has filmed can be watched', await until(() => !D.reel.on && !document.querySelector('#reel').hidden, 30000))
+  await wait(300)
+  ok('Save is chosen first', await S(() => document.activeElement?.id === 'save'))
+  await press(15)
+  ok('cross right: the next button', await S(() => document.activeElement?.id === 'again'), await S(() => document.activeElement?.id))
+  await press(0)
+  ok('✕: films again', await S(() => D.reel.on && document.querySelector('#reel').hidden))
   await press(2)
-  ok('□: round again', await S(() => D.rec.device === 'tape'))
+  await until(() => !document.querySelector('#reel').hidden, 30000)
+  await press(1)
+  ok('○: back to the tape', await S(() => document.querySelector('#reel').hidden && !D.menu.open))
   await press(3)
   ok('△: other lamps, or another hour', await S((yard) => (yard ? D.sim.scene.time === 'night' : D.sim.lamps === 1), yard))
   const lamp = await S(() => D.sim.torch)
@@ -518,6 +559,7 @@ const session = async (o) => {
   ok('Options: the menu', await S(() => D.menu.page === 'main'))
   await press(13)
   ok('cross down', await S(() => D.menu.at.main === 1))
+  await S((id) => (D.menu.at.main = row(id) - 1), yard ? 'time' : 'lamps')
   await press(13)
   await press(14)
   ok('cross left: back again', await S((yard) => (yard ? D.sim.scene.time === 'day' : D.sim.lamps === 0), yard))
@@ -674,7 +716,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
     D.sim.hand(true)
   })
   await wait(120)
-  for (const id of ['menu', 'ask']) {
+  for (const id of ['menu', 'rec', 'ask']) {
     const b = await spot(id === 'ask' ? 'ask' : id)
     ok(name + id + ' has a button big enough for a finger', b && b[2] >= 44 && b[3] >= 36, b)
   }

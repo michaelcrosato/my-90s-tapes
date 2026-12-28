@@ -151,7 +151,7 @@ export function* flambe(c) {
   c.sizzle = 2.2
   const n = c.things.bottle.M.clone()
   c.lean = [-0.12, 0.03, 0.02]
-  c.run((function* () { yield* c.wait(0.10); c.fire = 1; c.sound('whoosh', 1); c.sees = 'fire'; yield* c.wait(1.3); c.sees = null })(), 'fire')
+  c.run((function* () { yield* c.wait(0.10); c.fire = 1; c.sound('whoosh', 1); c.face?.be('startled', 0.55); c.sees = 'fire'; yield* c.wait(1.3); c.sees = null })(), 'fire')
   yield* c.carry('bottle', (t, k) => blend(n, near, sm(k * 1.6)), 0.4)
   yield* c.carry('bottle', (t, k) => blend(near, M0, sm(k)), 0.75)
   c.drop('bottle', M4().compose(at(0), Q().setFromAxisAngle(UP, 1.2), one))
@@ -227,4 +227,13 @@ export function* takes(c, sim, o) {
   if (c.tongs.held) c.run((function* () { yield* leaveTongs(c); yield* c.rest(R, 0.6) })(), 'right')
   c.lean = [0.06, 0.1, 0]
   yield* c.accept(sim, o, L, [0.12, TOP, 0.95])
+}
+// both hands free
+export function* lets(c) {
+  c.stop('tend'); c.stop('left')
+  c.steak.slide = 0
+  c.sizzle = 1
+  if (c.things.pan.held) { c.drop('pan', panAt()); c.run(c.rest(L, 0.6), 'arm') }
+  yield* leaveTongs(c)
+  yield* c.rest(R, 0.55)
 }

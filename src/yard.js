@@ -33,7 +33,8 @@ export function blobs(raw, J, small) {
     T[o + 5] = r[i] | (g[i] << 8) | (bl[i] << 16) | (flag[i] << 24)
     rad[k] = 2.6 * Math.hypot(long[a[i]], long[b[i]], long[c[i]])
   }
-  return { n: m, ends, T, W: SCENERY * 2, H, pos, rad }
+  // the half of them that matters most
+  return { n: m, ends, T, W: SCENERY * 2, H, pos, rad, main: Uint8Array.from(order, (i) => flag[i] & 11) }
 }
 
 // one blob out of its two dots: P where, R how it is turned, N which way it faces, c its colour
@@ -170,14 +171,17 @@ export class Yard extends Place {
     this.gain.value.set(...(none ? [0, 0, 0] : look.boost))
   }
   relight() {
-    if (this.slow && (this.skip = !this.skip)) return
     const R = this.renderer, b = this.cloud
     if (this.stale) {
       this.stale = false
       R.setRenderTarget(b.rest)
       this.qRest.render(R)
     }
-    R.setRenderTarget(b.lit)
-    this.qLit.render(R)
+    this.freshen([this.qLit, b.lit])
+  }
+  // how much work it is: strips the light is done in (fewer when the lamp on the camera wanders over it), and whether all the blobs are drawn
+  ease(parts, size, few) {
+    this.parts = this.light.a[6 * 4 + 3] > 0 ? Math.min(2, parts) : parts
+    this.cloud.few = few
   }
 }

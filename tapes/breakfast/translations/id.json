@@ -64,6 +64,19 @@
   "say.p_call1": "Pagi. Dia masih marah soal langit-langit?",
   "say.n_call2": "Itu ayahmu? Bilang, Nenek punya kuas dengan namanya di situ.",
   "say.p_call3": "Bilang aku tidak ada.",
-  "say.n_dial": "Kamu menelepon siapa? Semua orang yang kamu kenal ada di dapur ini."
+  "say.n_dial": "Kamu menelepon siapa? Semua orang yang kamu kenal ada di dapur ini.",
+  "ask.come": "Sini lebih dekat, Nek. Cahayanya lebih bagus.",
+  "say.a_come1": "Benda itu masih merekam?",
+  "say.a_come2": "Sudah cukup dekat. Panekukku kesepian.",
+  "say.n_self1": "Tidak usah bangun. Kakiku masih kuat.",
+  "say.n_self2": "Nah. Tanpa bantuan siapa pun.",
+  "want.face": "Nenek dari dekat",
+  "want.flip": "Panekuk di udara",
+  "want.stuck": "Yang tidak turun lagi",
+  "want.near": "Nenek menatap kamera, sejauh lengan",
+  "want.butter": "Nenek dan menteganya",
+  "want.sun": "Nenek dengan matahari di belakangnya",
+  "want.photo": "Foto dia dan ayahmu, dari dekat",
+  "want.tv": "TV di dalam TV di dalam TV"
  }
 }

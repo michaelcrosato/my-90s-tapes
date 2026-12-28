@@ -64,6 +64,19 @@
   "say.p_call1": "Buenos días. ¿Sigue enojada por el techo?",
   "say.n_call2": "¿Es tu padre? Dile que tengo una brocha con su nombre.",
   "say.p_call3": "Dile que no estoy.",
-  "say.n_dial": "¿A quién llamas? Todos los que conoces están en esta cocina."
+  "say.n_dial": "¿A quién llamas? Todos los que conoces están en esta cocina.",
+  "ask.come": "Acércate, abuela. Aquí hay mejor luz.",
+  "say.a_come1": "¿Esa cosa sigue grabando?",
+  "say.a_come2": "Ya está bien de cerca. Mis panqueques se sienten solos.",
+  "say.n_self1": "No te levantes. Todavía tengo piernas.",
+  "say.n_self2": "Listo. Y sin ayuda de nadie.",
+  "want.face": "La abuela, de cerca",
+  "want.flip": "Un panqueque en el aire",
+  "want.stuck": "El que no baja",
+  "want.near": "La abuela mirando a la cámara, a un brazo de distancia",
+  "want.butter": "La abuela y su mantequilla",
+  "want.sun": "La abuela con el sol a la espalda",
+  "want.photo": "La foto de ella con tu padre, bien de cerca",
+  "want.tv": "Una tele dentro de la tele dentro de la tele"
  }
 }

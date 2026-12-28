@@ -179,6 +179,29 @@ export class Cook extends Body {
     }
     return out
   }
+  // a handle: which way it runs and how thick it is
+  door(d, i = L) {
+    const p = d.handle, on = V(...d.out).applyMatrix4(new THREE.Matrix4().extractRotation(d.M)), side = V().crossVectors(UP, d.snd === 'chair' ? V(...d.axis) : on).normalize(), bar = (r, a, wide = 2.6) => [a, a.clone().negate()].flatMap((a) => this.round(i, hold('carry', r), p, a, on.clone().negate(), wide, 13))
+    if (/fridge|micro/.test(d.snd)) return this.best(i, bar(0.011, UP.clone(), 3.2))
+    if (d.snd === 'chair') return this.best(i, bar(0.014, side))
+    if (d.snd === 'door') return this.best(i, this.knob(i, p, on, side, hold('ball', 0.036)))
+    if (d.kind === 'turn') return this.best(i, this.knob(i, p, on, side, hold('tips', 0.012)))
+    return this.best(i, bar(0.008, side))
+  }
+  // something without a direction of its own, on a wall that looks to `on`: from all round, and more or less straight at it
+  knob(i, p, on, side, g) {
+    return Array.from({ length: 12 }, (_, k) => side.clone().applyAxisAngle(on, (k * Math.PI) / 6)).flatMap((a) => [0, 0.4, 0.8].map((t) => this.grasp(i, g, p, a, on.clone().negate().applyAxisAngle(a, -t))))
+  }
+  // opens or shuts it with hand i
+  *pulls(d, to, i, things, s = 0.34) {
+    const way = this.door(d, i), off = way.p.clone().sub(d.handle), back = Q().setFromRotationMatrix(d.M).invert(), q = Q(), g = { p: V(), q: Q() }
+    yield* this.reach(i, this.along(way, d.M), s, 0.02)
+    // it swings, and the hand turns on its handle: by a third as much
+    this.hands[i].to = () => { q.setFromRotationMatrix(d.M).multiply(back).slerp(Q(), 0.66); g.p.copy(off).applyQuaternion(q).add(d.handle); g.q.copy(q).multiply(way.q); return g }
+    things.toggle(d.name, to)
+    yield* this.wait(d.kind === 'slide' ? 0.42 : s)
+    this.run(this.rest(i, 0.5), 'arm')
+  }
   // Somebody holds something out: hand i takes it, holds it up a moment to see what it is, and puts it where there is room. near: [x, y, z], about there;
   // without that he hangs on to it
   *accept(sim, o, i, near) {
@@ -200,6 +223,7 @@ export class Cook extends Body {
     things.event('take:' + o.snd, 1, o.middle())
     const M0 = o.M.clone(), up = stand(look.toArray())
     // up, and turned about a little: what is it?
+    this.face?.be('wonders', 1.9)
     yield* this.carry(o.name, (t, k) => mix(M0, up, goes(k)), 0.75)
     const see = Q()
     yield* this.carry(o.name, (t) => stand(look.toArray(), see.setFromEuler(new THREE.Euler(0.10 * Math.sin(t * 2.1) * sm(t * 2), 0.26 * Math.sin(t * 2.6) * sm(t * 2), 0)).premultiply(turn)), 1.15)
@@ -300,7 +324,7 @@ export class Cook extends Body {
     }
     h.want = h.w = 0
   }
-  step(dt, eye, voice) {
+  step(dt, eye, voice, lips) {
     this.dt = dt
     for (const a of [...this.acts]) {
       const r = a.gen.next(dt)
@@ -312,7 +336,7 @@ export class Cook extends Body {
     let round = 0
     for (const h of this.hands) if (h.w > 0.01) round += h.w * 0.17 * clamp(wrap(Math.atan2(h.p.x - this.at[0], h.p.z - this.at[1]) - this.head), -1, 1)
     this.follow += (clamp(round, -0.2, 0.2) - this.follow) * (1 - Math.exp(-3.5 * dt))
-    super.step(dt, eye, voice)
+    super.step(dt, eye, voice, lips)
     this.bring()
   }
   // what is held goes where the hand goes

@@ -95,8 +95,16 @@
   "say.w_n_give": "No, no. Va en la locomotora. En el barandal, junto a los escalones.",
   "say.w_n_any": "Ah. ¿Esto es parte de la entrevista?",
   "about.nobody": "Estas dos personas no existen, y nada de esto ocurrió.",
-  "about.cook": "Cada una empezó como una sola imagen, hecha por una IA que genera imágenes. Una segunda IA convirtió esa imagen en 39 000 manchas suaves de color con forma de persona, colgadas de un esqueleto. Movimientos grabados mueven el esqueleto. La boca sigue la voz, y las voces también las hace una IA.",
+  "about.cook": "Cada una empezó como una sola imagen, hecha por una IA que genera imágenes. Una segunda IA convirtió esa imagen en 58 000 manchas suaves de color con forma de persona, colgadas de un esqueleto. Una tercera volvió a hacer las caras, esta vez de cerca. Movimientos grabados mueven el esqueleto. La boca sigue la voz, y las voces también las hace una IA.",
   "about.room": "El patio de trenes es un lugar real, fotografiado por todos lados y convertido en otras 600 000 de esas manchas. La página también sabe dónde está el suelo y qué es sólido: por eso se puede dar toda la vuelta a la locomotora y subirse a ella. El cono y el cambio de vía también son parte de esas fotografías, y aun así se mueven. Lo que hay sobre el cajón, y las piedras, se puede recoger, entregar o lanzar.",
-  "about.camera": "Después se filma todo. La página calcula lo que hace la luz en el lente de una videocámara de 1991, en su sensor y en la cinta, sesenta veces por segundo. Quite la cámara en el menú para ver la diferencia, y deje que le muestre de qué está hecho todo."
+  "about.camera": "Después se filma todo. La página calcula lo que hace la luz en el lente de una videocámara de 1991, en su sensor y en la cinta, sesenta veces por segundo. Quite la cámara en el menú para ver la diferencia, y deje que le muestre de qué está hecho todo.",
+  "want.hidden": "El hombre que no quiere que lo reconozcan",
+  "want.ellen": "Ellen, de cerca",
+  "want.cab": "La cabina vacía",
+  "want.hat": "Su gorra, de vuelta en la baranda",
+  "want.deck": "Alguien abajo, filmado desde lo alto de la locomotora",
+  "want.lamp": "Él de noche, con la luz de su cámara",
+  "want.lantern": "El farol encendido",
+  "want.start": "El momento en que arranca"
  }
 }

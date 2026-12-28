@@ -61,6 +61,19 @@
   "say.n_call2": "Fala que é vapor!",
   "say.p_call3": "Fala que eu vou tomar café da manhã aí.",
   "say.n_dial": "Desliga, amor. Eu disse jantar, não entrega.",
-  "lamps.3": "Só o teto"
+  "lamps.3": "Só o teto",
+  "ask.come": "Vem cá, Ray. Quero ver o seu rosto.",
+  "say.a_come1": "Por quê? Tem alguma coisa nele?",
+  "say.a_come2": "Se aquele bife queimar, é você quem come.",
+  "say.n_self1": "Deixa, amor. Eu mesmo pego.",
+  "say.n_self2": "Aí está você, velha amiga.",
+  "want.face": "O Ray, de perto",
+  "want.turn": "A hora de virar o bife",
+  "want.fire": "O fogo",
+  "want.ceiling": "O que ele fez com o teto",
+  "want.near": "O Ray olhando para a câmera, a um braço de distância",
+  "want.beer": "O Ray com a cerveja dele",
+  "want.dark": "O Ray só à luz do fogo",
+  "want.tv": "Uma TV dentro da TV dentro da TV"
  }
 }

@@ -128,12 +128,10 @@ export default {
     man: {
       talk: [['m_gestic_talk_nervous_01', 0.4], ['m_gestic_talk_neutral_01', 4.6], ['m_gestic_talk_neutral_02', 3.2], ['m_gestic_talk_relaxed_01', 3]],
       listen: [['m_idle_neutral_01', 0], ['m_idle_look_around_01', 0.2]],
-      shrug: 'm_gestic_shrug_01', walk: 'm_walk_slow_01',
+      shrug: 'm_gestic_shrug_01', walk: 'm_walk_slow_01', temper: 'wary', lively: 0.9,
       wide: 0.1, // a wide man carries his arms further out
-      gaze: [0, 0.15], // how far the eyes in the picture were off straight ahead
-      jaw: 0.125, // how far it opens
     },
-    woman: { talk: [['f_gestic_talk_neutral_01', 0.6], ['f_gestic_talk_neutral_02', 1.2]], listen: [['f_gestic_listen_neutral_01', 0.4], ['f_idle_neutral_01', 0]], shrug: 'f_gestic_shrug_01', walk: 'f_walk_slow_01', wide: 0.03, gaze: [0, 0.15], jaw: 0.095 },
+    woman: { talk: [['f_gestic_talk_neutral_01', 0.6], ['f_gestic_talk_neutral_02', 1.2]], listen: [['f_gestic_listen_neutral_01', 0.4], ['f_idle_neutral_01', 0]], shrug: 'f_gestic_shrug_01', walk: 'f_walk_slow_01', wide: 0.03, temper: 'calm', lively: 1 },
   },
   area: { x: [-2.3, 2.3], y: [0.75, 2.0], z: [0.75, 4.0] },
   shots: SHOTS,
@@ -166,6 +164,22 @@ export default {
   notes: (s) => man(s)
     ? { climb: ['a_n_climb'], rock: ['a_n_rock'], hits: ['a_n_hit'], behind: ['a_n_behind'], knock: ['a_n_knock'], knocks: ['a_n_knocks'], 'open:disc': ['a_n_switch'], dark: ['a_n_dark'], deck: ['a_n_deck'] }
     : { climb: ['w_n_climb'], rock: ['w_n_rock'], hits: ['w_n_hit'], behind: ['w_n_behind'], knock: ['w_n_knock'], 'open:disc': ['w_n_switch'], cap: ['w_n_cap'] },
+  // what is written on the cassette's label (src/wanted.js)
+  wanted: {
+    hidden: [1.6, (v, s) => man(s) && s.masks.man && v.face > 0.16],
+    ellen: [1.6, (v, s) => !man(s) && v.face > 0.34],
+    cab: [1.4, (v) => v.sees(CAB, 0.5, false) > 0.3],
+    hat: [1.0, (v, s) => !!s.state.hung && v.sees(RAIL, 0.14, false) > 0.04],
+    deck: [1.4, (v, s) => !!s.room.level && v.sees(s.who.joint(9), 0.4, false) > 0.08],
+    lamp: [1.6, (v, s) => night(s) && man(s) && s.lit > 0.5 && v.face > 0.16],
+    lantern: [1.2, (v, s) => night(s) && s.state.lit > 0 && v.thing('lantern', 0.2) > 0.05],
+    start: [0.7, (v, s) => night(s) && s.state.engine > 0.15 && s.state.engine < 0.98 && v.sees(by(0, 0.6, 2), 0.8, false) > 0.1],
+  },
+  // how they look when they say it (src/face.js)
+  feels: {
+    glad: 'w_you w_drove a_n_thermos w_n_hung w_n_give w_n_climb', sly: 'a_how a_still a_n_knocks a_n_news a_n_tools w_n_knock w_n_switch', laughs: 'a_afraid w_like w_n_horn', wonders: 'a_what2 a_n_any w_n_any w_n_behind w_n_cap a_n_behind', wary: 'a_strange a_n_climb a_n_cone a_n_deck a_n_knock w_n_cone',
+    thinks: 'a_what1 a_where1 w_quarter a_n_stone w_n_thermos', startled: 'a_wait2 a_n_hit w_n_hit', grave: 'a_who a_tell1 a_tell2 a_time a_where2 w_believe a_n_rock w_n_rock', strains: 'a_wait1',
+  },
   given: (s) => man(s)
     ? { any: 'a_n_any', thermos: 'a_n_thermos', news: 'a_n_news', cone: 'a_n_cone', stone: 'a_n_stone', lantern: 'a_n_lantern', toolbox: 'a_n_tools', jerrycan: 'a_n_tools' }
     : { any: 'w_n_any', thermos: 'w_n_thermos', cone: 'w_n_cone', cap: 'w_n_give' },

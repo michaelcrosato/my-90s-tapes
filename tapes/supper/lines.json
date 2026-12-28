@@ -67,7 +67,20 @@
   "say.n_call2": "Tell her it’s steam!",
   "say.p_call3": "Tell him I’m coming over for breakfast.",
   "say.n_dial": "Put it down, honey. I said supper, not takeout.",
-  "lamps.3": "Ceiling only"
+  "lamps.3": "Ceiling only",
+  "ask.come": "Come over here, Ray. I want to see your face.",
+  "say.a_come1": "Why? Is there something on it?",
+  "say.a_come2": "If that steak burns, you’re eating it.",
+  "say.n_self1": "Never mind, honey. I’ll get it myself.",
+  "say.n_self2": "There you are, old friend.",
+  "want.face": "Ray, from close up",
+  "want.turn": "The steak being turned",
+  "want.fire": "The fire",
+  "want.ceiling": "What it did to the ceiling",
+  "want.near": "Ray looking straight into the camera, an arm’s length away",
+  "want.beer": "Ray with his beer",
+  "want.dark": "Ray by the light of the fire alone",
+  "want.tv": "A TV in the TV in the TV"
  },
  "notes": {
   "ask.turn": "It: the steak.",
@@ -88,7 +101,12 @@
   "say.n_call2": "Ray, from the stove, about his mother on the telephone.",
   "say.n_hits": "She has thrown something at him.",
   "say.n_junk": "About a drawer full of odds and ends.",
-  "ask.hello": "On the telephone."
+  "ask.hello": "On the telephone.",
+  "say.a_come1": "It: his face.",
+  "say.n_self1": "It: the beer she was asked for.",
+  "say.n_self2": "He says it to the bottle of beer.",
+  "want.ceiling": "It: the fire. There is soot on the ceiling.",
+  "want.tv": "The television in the kitchen shows what the camera films. Filming it shows it in itself, again and again."
  },
  "max": {
   "lamps.2": 14,

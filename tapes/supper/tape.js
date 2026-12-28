@@ -26,7 +26,7 @@ export default {
   at: [-1.0, 0.78],
   heading: Math.PI / 2,
   eye: [1.4, 1.5, 0.9],
-  manner: { talk: [['m_gestic_talk_neutral_01', 4.6], ['m_gestic_talk_neutral_02', 3.2], ['m_gestic_talk_relaxed_01', 3]], listen: [['m_idle_neutral_01', 0], ['m_idle_look_around_01', 0.2]], shrug: 'm_gestic_shrug_01', wide: 0.06, gaze: [0, 0.12], jaw: 0.12 },
+  manner: { talk: [['m_gestic_talk_neutral_01', 4.6], ['m_gestic_talk_neutral_02', 3.2], ['m_gestic_talk_relaxed_01', 3]], listen: [['m_idle_neutral_01', 0], ['m_idle_look_around_01', 0.2]], shrug: 'm_gestic_shrug_01', walk: 'm_walk_slow_01', post: true, wide: 0.06, temper: 'calm', lively: 1.1 },
   area: { x: [0.82, 2.35], y: [0.95, 2.1], z: [-0.75, 2.35], ahead: -Math.PI / 2, yaw: 1.2, pitch: [-0.75, 1.0] },
   shots: [
     { eye: [1.55, 1.5, 1.1], at: [0, -0.12, -0.05], fov: 45, move: [-0.03, 0, 0] },
@@ -42,7 +42,8 @@ export default {
   pours: true,
   steam: (sim) => { const { lamp, hood, smoke, fire } = sim.state, k = (a, b, c) => 0.02 + a * lamp + b * hood + c * fire; return { much: 0.42 * smoke, fast: 1.15 + 0.5 * fire, lit: [k(0.42, 0.05, 0.9), k(0.25, 0.034, 0.38), k(0.115, 0.018, 0.10)] } },
   tours: { beer: K.raid('beer1'), torch: K.torchlight, round: K.round, film: K.film },
-  acts: { idle: A.tend, takes: A.takes, turn: A.turn, flambe: A.flambe, show: A.show, alarm: A.alarm },
+  wish: 'beer1',
+  acts: { idle: A.tend, takes: A.takes, turn: A.turn, flambe: A.flambe, show: A.show, alarm: A.alarm, come: K.comes(A.lets), fetch: K.fetches(A.lets, 'beer1', [0.12, A.TOP, 0.95]) },
   places: { ...A.LOOK, face: null },
   // every lamp; only the two under the hood; nothing but the fire; and, by its own switch, only the one over the island
   lights: [[1, 1], [0, 1], [0, 0], [1, 0]],
@@ -53,6 +54,22 @@ export default {
   light: K.light,
   radio: [-2.13, 1.1, 1.75],
   notes: K.notes({ torch: ['n_torch'], radio: ['n_radio'] }),
+  // what is written on the cassette's label (src/wanted.js)
+  wanted: {
+    face: [1.6, (v) => v.face > 0.36],
+    turn: [0.3, (v, s) => !s.who.steak.on && v.sees(s.who.things.steak.M.elements.slice(12, 15), 0.1, false) > 0],
+    fire: [0.8, (v, s) => s.state.fire > 0.5 && v.sees([A.HOB[0], A.HOB[1] + 0.3, A.HOB[2]], 0.25, false) > 0.1],
+    ceiling: [1.2, (v) => v.sees([A.HOB[0], 3.2, A.HOB[2]], 0.35, false) > 0.16],
+    near: [1.0, (v) => v.away < 1.2 && v.face > 0.2],
+    beer: [0.7, (v) => v.has('beer1')],
+    dark: [1.0, (v, s) => s.state.lamp < 0.1 && s.state.hood < 0.1 && s.state.fire > 0.35 && v.face > 0.05],
+    tv: [1.4, (v, s) => s.state.screen > 0.7 && v.sees([2.25, 0.72, 3.19], 0.22, false) > 0.22],
+  },
+  // how he looks when he says it (src/face.js)
+  feels: {
+    glad: 'a_what a_who a_show a_dark2 a_dark4 n_wish n_radio n_pepper n_self2 n_cupboard', sly: 'a_turn1 a_fire1 a_dark a_dark3 a_come2 n_plate n_lamp n_wine n_cupboard2 n_oven n_door', laughs: 'a_turn2 a_fire2 n_beer n_tv n_box', wonders: 'a_come1 n_lemon n_drawer',
+    wary: 'a_ceiling1 n_fridge n_throw n_cat n_photo n_any n_dial n_junk', thinks: 'a_ceiling2 n_any2', startled: 'n_hits n_phone n_call2', grave: 'n_plate2 n_self1', strains: 'n_torch',
+  },
   given: { any: ['n_any', 'n_any2'], beer: ['n_beer', 'n_any2'], cola: ['n_beer', 'n_any2'], lemon: ['n_lemon', 'n_any2'], pepper: ['n_pepper', 'n_any2'], mill: ['n_pepper', 'n_any2'], wine: ['n_wine', 'n_any2'], photo: ['n_photo', 'n_any2'] },
   look: { white: 95, spark: 0, from: 1, meter: [0.24, 0.035, 0.10], maxGain: 1 / 18, glare: 0.07, smear: 0.0007, wb: [0.88, 1.0, 1.22], stop: 1.7, at: new Date(1993, 9, 16, 19, 52, 4), date: 'OCT.16.1993' },
   torch: { at: [0.13, 0.12, 0.05], aim: [-0.04, -0.03, -1], power: 0.85, cone: 0.8, color: [1.0, 0.76, 0.5] },
@@ -64,6 +81,7 @@ export default {
   hands: () => [A.HOB[0] + 0.02, 1.08, A.HOB[2] + 0.02],
   watch({ who, eye, state, talk }) {
     if (!eye) return null
+    if (who.away) return K.follow(arguments[0])
     // past the lamp, or the camera sees nothing but that
     if (talk.last === 'q_ceiling' && talk.busy) return { eye: [1.45, 1.42, 0.1], at: [-0.5, 3.2, 0.55], fov: 40, rate: 1.1 }
     if (state.fire > 0.25) return { eye: [1.6, 1.45, clamp(eye[2], 0.4, 1.2)], at: [-0.72, 1.4, 0.78], fov: 43, rate: 0.9 }
@@ -120,6 +138,7 @@ export default {
     who: ['a_who'],
     fire: ['a_fire1', { act: 'flambe' }, { over: { hold: 3.4 } }, { over: 'a_fire2' }],
     show: [{ act: 'show' }, { over: { hold: 1.0 } }, { over: 'a_show' }],
+    come: [{ act: 'come' }],
     ceiling: [{ look: 'up' }, { hold: 1.1 }, 'a_ceiling1', { look: null }, { hold: 0.5 }, 'a_ceiling2'],
     dark: ['a_dark', { lamps: 2 }, { hold: 0.8 }, { act: 'flambe' }, { over: { hold: 3.6 } }, { over: 'a_dark2' }, { hold: 1.2 }, { now: 'alarm' }, { hold: 1.6 }, { lamps: 0 }, 'a_dark3', { act: 'alarm' }, { over: { hold: 4.6 } }, { over: { now: 'quiet' } }, 'a_dark4'],
   },

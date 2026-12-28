@@ -1,0 +1,42 @@
+{
+ "ray": {
+  "photo": "ray.png",
+  "box": [
+   285,
+   42,
+   250
+  ],
+  "yes": "close-up passport photo of a 38 year old man, thick dark moustache covering the upper lip, short dark slicked back hair, brown eyes wide open looking straight into the camera, calm face, closed mouth, natural skin with pores, flat even light, plain grey wall, sharp focus, photograph",
+  "no": "cartoon, painting, illustration, 3d render, cgi, plastic skin, smooth airbrushed skin, open mouth, teeth, squinting, closed eyes, looking away, glasses, hat, text, watermark, dramatic lighting, hard shadows, bokeh, blurry, deformed eyes, asymmetrical eyes"
+ },
+ "dot": {
+  "photo": "dot.png",
+  "box": [
+   285,
+   18,
+   270
+  ],
+  "yes": "close-up passport photo of a 68 year old woman, short curly grey hair, kind lined face, blue grey eyes wide open looking straight into the camera, faint smile, closed mouth, natural skin with wrinkles and pores, flat even light, plain beige wall, sharp focus, photograph",
+  "no": "cartoon, painting, illustration, 3d render, cgi, plastic skin, smooth airbrushed skin, open mouth, teeth, squinting, closed eyes, looking away, glasses, hat, text, watermark, dramatic lighting, hard shadows, bokeh, blurry, deformed eyes, asymmetrical eyes"
+ },
+ "man": {
+  "photo": "man.jpg",
+  "box": [
+   262,
+   -10,
+   260
+  ],
+  "yes": "close-up passport photo of a 50 year old man, short grey hair, full grey beard with white chin, blue eyes wide open looking straight into the camera, calm face, closed mouth, natural skin with pores, flat even light, plain beige wall, sharp focus, photograph",
+  "no": "cartoon, painting, illustration, 3d render, cgi, plastic skin, smooth airbrushed skin, open mouth, teeth, squinting, closed eyes, looking away, glasses, hat, text, watermark, dramatic lighting, hard shadows, bokeh, blurry, deformed eyes, asymmetrical eyes"
+ },
+ "woman": {
+  "photo": "woman.jpg",
+  "box": [
+   205,
+   38,
+   270
+  ],
+  "yes": "close-up passport photo of a 28 year old woman, long dark brown wavy hair, brown eyes wide open looking straight into the camera, calm face, closed mouth, natural skin with pores, no makeup, flat even light, plain grey wall, sharp focus, photograph",
+  "no": "cartoon, painting, illustration, 3d render, cgi, plastic skin, smooth airbrushed skin, open mouth, teeth, squinting, closed eyes, looking away, glasses, hat, text, watermark, dramatic lighting, hard shadows, bokeh, blurry, deformed eyes, asymmetrical eyes"
+ }
+}

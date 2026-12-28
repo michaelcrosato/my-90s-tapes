@@ -27,9 +27,20 @@
   .sheet p { margin: 11px 0 0; font-size: 15.5px } .sheet .first-line { font-weight: 700 }
   .sheet h2 { margin: 18px 0 0; font-size: 14px; color: #4d5560 } .sheet h2 ~ p { font-size: 13px; line-height: 1.4; margin-top: 6px; color: #4d5560 }
   #rows { list-style: none; margin: 6px 0 0; padding: 0 } #rows li { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #c6c9bd } #rows li > :first-child { justify-self: end; color: #1d5a44 }
+  .cassette { width: min(470px, 100%); background: #ece7d6; border-top: 26px solid #b3372c }
+  .cassette h1 { border-bottom-color: #b3372c; letter-spacing: .04em } .cassette p { font-size: 14px; color: #4d5560 }
+  #shots { list-style: none; margin: 8px 0 0; padding: 0; font: 600 17px/1.3 "Marker Felt", "Segoe Print", "Comic Sans MS", "Noto Sans", sans-serif }
+  #shots li { display: flex; gap: 11px; padding: 8px 0; border-bottom: 1px solid #c9c2ab; color: #23304f } #shots li::before { content: ""; flex: none; width: 15px; height: 15px; margin-top: 3px; border: 2px solid currentColor; border-radius: 3px }
+  #shots .got { color: #6d6a5c } #shots .got::before { content: "✓"; display: grid; place-items: center; background: #1f6b50; border-color: #1f6b50; color: #fff; font: 700 13px/1 sans-serif }
+  #reel { background: rgba(9,10,12,.93); gap: 14px } #reel h1 { margin: 0; font-size: 22px } #reel p { margin: 0; max-width: 62ch; text-align: center; font-size: 14px; color: #cfcbc1 }
+  #screen { position: relative; width: min(100%, calc(var(--shape, 1.6) * var(--high))); aspect-ratio: var(--shape, 1.6); --high: min(100vh - 210px, 760px); background: #000; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(233,230,223,.2), 0 18px 50px rgba(0,0,0,.6) }
+  #film, #rew { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+  #numbers { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 12px 0 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums } #numbers dt { color: #1d5a44; font-weight: 600 } #numbers dd { margin: 0; min-width: 0; overflow-wrap: anywhere }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px } #save { background: #b3372c; border-color: #d9594c } #save:hover { background: #c9402f }
+  @media (max-height: 460px) { #screen { --high: max(100vh - 124px, 120px) } #reel h1 { display: none } #reel { gap: 8px; padding-top: 10px; padding-bottom: 10px } #reel p { font-size: 13px } }
   [hidden] { display: none !important }
-  @media (max-width: 480px) { .sheet { padding: 14px 15px 16px } #rows li { grid-template-columns: 7em 1fr } }
-  @media (max-height: 460px) { .paper { align-content: start } }
+  @media (max-width: 480px) { #numbers { grid-template-columns: 1fr; gap: 0 } #numbers dd { margin-bottom: 7px } .sheet { padding: 14px 15px 16px } #rows li { grid-template-columns: 7em 1fr } }
+  @media (max-height: 460px) { .paper { align-content: start } #label { gap: 9px; padding-top: 10px } .cassette { width: min(780px, 100%); border-top-width: 12px; padding-top: 10px } #shots { columns: 2; column-gap: 26px } #shots li { padding: 6px 0; font-size: 15px; break-inside: avoid } }
 </style>
 </head>
 <body>
@@ -42,7 +53,28 @@
     <ul id="rows"></ul>
     <div id="notes"></div>
   </section>
-  <button class="first" data-key="back"><span data-line="close">Close</span></button>
+  <button class="first shut" data-key="back"><span data-line="close">Close</span></button>
+</div>
+<div id="label" class="paper" role="dialog" aria-modal="true" aria-labelledby="lh" hidden>
+  <section class="sheet cassette">
+    <h1 id="lh" lang="en"><!--LABEL--></h1>
+    <p id="count"></p>
+    <ul id="shots"></ul>
+  </section>
+  <button class="first shut" data-key="back"><span data-line="close">Close</span></button>
+</div>
+<div id="reel" class="paper" role="dialog" aria-modal="true" aria-labelledby="rh" hidden>
+  <h1 id="rh" data-line="reel.title">Your tape</h1>
+  <div id="screen"><video id="film" playsinline controls loop disablepictureinpicture></video><canvas id="rew" hidden></canvas></div>
+  <p><span id="shotsgot"></span> <span data-line="reel.note"></span></p>
+  <div class="row"><button id="save" class="first"><span data-line="reel.save">Save</span></button><button id="share"><span data-line="reel.share">Share</span></button><button id="again" data-key="rec"><span data-line="reel.again">Film again</span></button><button class="shut" data-key="back"><span data-line="set.back">Back</span></button></div>
+</div>
+<div id="speed" class="paper" role="dialog" aria-modal="true" aria-labelledby="sh" hidden>
+  <section class="sheet">
+    <h1 id="sh" data-line="do.info">How fast it runs</h1>
+    <dl id="numbers" dir="ltr" lang="en"></dl>
+  </section>
+  <div class="row"><button id="copy"><span data-line="copy">Copy</span></button><button class="first shut" data-key="back"><span data-line="close">Close</span></button></div>
 </div>
 <div id="about" class="paper" role="dialog" aria-modal="true" aria-labelledby="ah" hidden>
   <section class="sheet">
@@ -59,7 +91,7 @@
     <p data-line="dev.credits.5"></p>
     <p data-line="dev.credits.6"></p>
   </section>
-  <button class="first" data-key="back"><span data-line="close">Close</span></button>
+  <button class="first shut" data-key="back"><span data-line="close">Close</span></button>
 </div>
 <div id="msg" hidden></div>
 <p id="say" aria-live="polite"></p>

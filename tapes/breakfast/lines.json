@@ -70,7 +70,20 @@
   "say.p_call1": "Morning. Is she still mad about the ceiling?",
   "say.n_call2": "Is that your father? Tell him I’ve got a paintbrush with his name on it.",
   "say.p_call3": "Tell her I’m not here.",
-  "say.n_dial": "Who are you calling? Everybody you know is in this room."
+  "say.n_dial": "Who are you calling? Everybody you know is in this room.",
+  "ask.come": "Come closer, Grandma. The light’s better here.",
+  "say.a_come1": "Is that thing still running?",
+  "say.a_come2": "That’s close enough. My pancakes are lonely.",
+  "say.n_self1": "Don’t you get up. I’ve still got legs.",
+  "say.n_self2": "There. And no help from anybody.",
+  "want.face": "Grandma, from close up",
+  "want.flip": "A pancake in the air",
+  "want.stuck": "The one that doesn’t come down",
+  "want.near": "Grandma looking straight into the camera, an arm’s length away",
+  "want.butter": "Grandma and her butter",
+  "want.sun": "Grandma with the sun behind her",
+  "want.photo": "The photograph of her and your father, held up close",
+  "want.tv": "A TV in the TV in the TV"
  },
  "notes": {
   "ask.higher": "He wants her to throw the pancake higher.",
@@ -94,7 +107,11 @@
   "say.n_call2": "Dot, from the stove.",
   "say.n_news": "She has been handed the newspaper.",
   "say.n_wine": "She has been handed a bottle of wine.",
-  "ask.hello": "On the telephone."
+  "ask.hello": "On the telephone.",
+  "say.a_come1": "That thing: the camera.",
+  "say.n_self1": "She fetches herself what her grandson did not bring her.",
+  "want.stuck": "The pancake that sticks to the ceiling.",
+  "want.tv": "The television in the kitchen shows what the camera films. Filming it shows it in itself, again and again."
  },
  "max": {
   "pad.trick": 9,

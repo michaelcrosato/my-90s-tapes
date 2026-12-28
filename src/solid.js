@@ -244,6 +244,49 @@ export class Floor {
     }
     return best || b
   }
+  // the whole way from a to b for somebody who needs r to either side and likes twice as much: its corners
+  path(a, b, r = 0.22) {
+    const S = 4, W = Math.ceil(this.w / S), H = Math.ceil(this.h / S), cell = this.step * S, id = (p) => Math.max(0, Math.min(W - 1, Math.floor((p[0] - this.x0) / cell))) + W * Math.max(0, Math.min(H - 1, Math.floor((p[1] - this.z0) / cell))), mid = (i) => [this.x0 + ((i % W) + 0.5) * cell, this.z0 + (Math.floor(i / W) + 0.5) * cell]
+    const cost = new Float32Array(W * H).fill(BIG), back = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), from = id(a), to = id(b), heap = [[0, to]]
+    const push = (v) => { let i = heap.push(v) - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= v[0]) break; heap[i] = heap[j]; i = j } heap[i] = v }
+    const pop = () => { const top = heap[0], v = heap.pop(); if (heap.length) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= heap.length) break; if (j + 1 < heap.length && heap[j + 1][0] < heap[j][0]) j++; if (heap[j][0] >= v[0]) break; heap[i] = heap[j]; i = j } heap[i] = v } return top }
+    cost[to] = 0
+    while (heap.length) {
+      const [c, i] = pop()
+      if (done[i]) continue
+      done[i] = 1
+      if (i === from) break
+      const x = i % W, y = (i - x) / W
+      for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+        const X = x + dx, Y = y + dy, j = X + W * Y
+        if (X < 0 || Y < 0 || X >= W || Y >= H || done[j]) continue
+        const q = this.at(...mid(j)), end = j === from || i === to
+        if (q < r && !end && Math.min(Math.hypot(mid(j)[0] - a[0], mid(j)[1] - a[1]), Math.hypot(mid(j)[0] - b[0], mid(j)[1] - b[1])) > 0.3) continue
+        const n = c + Math.hypot(dx, dy) * (1 + 1.6 * Math.max(0, Math.min(1, (2 * r - q) / r)))
+        if (n < cost[j]) { cost[j] = n; back[j] = i; push([n, j]) }
+      }
+    }
+    if (back[from] < 0) return [[...a], [...b]]
+    const all = [[...a]]
+    for (let i = back[from]; i >= 0 && i !== to; i = back[i]) all.push(mid(i))
+    all.push([...b])
+    // drawn tight, but no tighter than the way was wide
+    const out = [all[0]]
+    for (let i = 0; i < all.length - 1; ) {
+      let j = i + 1
+      for (let k = i + 2; k < all.length; k++) {
+        let wide = 9, seen = 9
+        for (let m = i; m <= k; m++) wide = Math.min(wide, this.at(...all[m]))
+        const l = Math.hypot(all[k][0] - all[i][0], all[k][1] - all[i][1]), n = Math.ceil(l / 0.05)
+        for (let m = 0; m <= n; m++) seen = Math.min(seen, this.at(all[i][0] + ((all[k][0] - all[i][0]) * m) / n, all[i][1] + ((all[k][1] - all[i][1]) * m) / n))
+        if (seen < Math.min(wide - 0.03, 2 * r)) break
+        j = k
+      }
+      out.push(all[j])
+      i = j
+    }
+    return out
+  }
 }
 // how many squares it is to the nearest one that holds `what`, exactly (Felzenszwalb and Huttenlocher)
 function far(a, w, h, what) {

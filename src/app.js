@@ -6,6 +6,8 @@ import { WAIT } from './sim.js'
 import { Attract } from './attract.js'
 import { t, lang, dir, fillPage } from './lang.js'
 import { plain } from './osd.js'
+import { Reel, clock, rewind } from './reel.js'
+import { Wanted } from './wanted.js'
 
 // tape: tapes/*/tape.js
 export function run(tape) {
@@ -16,16 +18,30 @@ const $ = (s) => document.querySelector(s),
   home = $('meta[name="tapes:home"]')?.content, // the menu all three hang on, if this page belongs to the set
   hub = () => globalThis.AIHubSettings // the volumes of 52in1, when the page is open there
 const leave = () => {
+  // (what is just being filmed is looked at first)
+  if (reel?.on) return reel.stop()
   document.body.append(Object.assign(document.createElement('div'), { id: 'gone' }))
   setTimeout(() => (location.href = home.replace('#', location.search + '#')), 60)
 }
-const LEVELS = [1, 2, 3, 4, 6, 8, 12, 16] // exposures per picture
+// What a picture may cost, from the least to the most. n: exposures; size: of the picture, 1 being 480 lines; strips the light is worked out in, one for
+// every picture; map: how fine it is; few: only half of a place's blobs, those that matter most; glass: the most dots the window gets
+const LEVELS = [
+  { n: 1, size: 0.6, strips: 8, map: 0.5, few: true, glass: 0.7e6 },
+  { n: 1, size: 0.75, strips: 6, map: 0.5, few: true, glass: 1e6 },
+  { n: 1, size: 1, strips: 4, map: 0.5, few: true, glass: 1.4e6 },
+  { n: 1, size: 1, strips: 3, map: 1, few: false, glass: 2.1e6 },
+  ...[2, 3, 4, 6, 8, 12, 16].map((n) => ({ n, size: 1, strips: n < 3 ? 3 : n < 6 ? 2 : 1, map: 1, few: false, glass: n < 3 ? 2.1e6 : 3.7e6 })),
+]
 // two of the buttons do what suits the tape; what they are called there
 const called = (id) => tape.names?.[id] || id
 let D,
   hands,
   menu,
   demo,
+  reel, // what is being recorded, or was
+  wanted, // the shots on the cassette's label
+  got = null, // one that has just been got: [its name, since when]
+  still = 0, // how long the kitchen has been waiting
   snd = null,
   words = null, // the voices, until there is a Sound to play them
   noises = null, // and doors, dishes, a cat
@@ -39,7 +55,10 @@ let D,
   busy = false,
   late = 0,
   seen = 0,
-  ceiling = 17,
+  at = 0, // which of the LEVELS
+  tried = null, // what the test at the start found
+  rate = [], // pictures a second, for as long as anybody remembers
+  ceiling = 99,
   retry = 0,
   took = -1e9, // when somebody last took the camera
   free = true, // nobody has the camera
@@ -105,7 +124,8 @@ const voice = () => {
   }
   if (snd.c.state === 'suspended' && !document.hidden) snd.c.resume().catch(() => {})
 }
-const loud = () => (set.sound / 7) ** 1.3 * (hub()?.effects ?? 1)
+// (while one watches what one has filmed, the kitchen is quiet)
+const loud = () => (paper === 'reel' ? 0 : (set.sound / 7) ** 1.3 * (hub()?.effects ?? 1))
 
 // ---------------------------------------------------------------- the window
 const full = () => {
@@ -144,6 +164,8 @@ const mine = () => {
     dispatchEvent(new Event('52in1:playing'))
   }
 }
+// a word on the screen for a moment
+say.soon = (text) => { $('#info').hidden = false; $('#info').textContent = text; setTimeout(() => ($('#info').hidden = !info), 4000) }
 const does = {
   // the one button for everything: open, take, put down, switch, hand over; and if there is nothing of the kind before the camera, it asks what is on the screen
   ask: () => {
@@ -179,6 +201,15 @@ const does = {
     acc = seen = late = 0
     click()
   },
+  // the red button
+  rec: () => {
+    if (reel.on) return reel.stop(), click()
+    if (!take()) return
+    voice()
+    if (!reel.start()) return say.soon(t('rec.none'))
+    click()
+    hands.rumble(0.3, 0.1, 60)
+  },
   lamps: (by = 1) => take() && (tape.turn ? tape.turn(D.sim, by) : D.sim.switch((D.sim.lamps + by + (tape.round ?? tape.lights.length)) % (tape.round ?? tape.lights.length))),
   scene: (to) => take() && D.sim.cut(0, to),
   made: (by = 1) => {
@@ -201,8 +232,8 @@ const tag = (name, text, cls) => {
   return e
 }
 const ROWS = {
-  pad: [['walk'], ['aim'], ['ask'], ['drop'], ['peek'], ['other'], ['trick'], ['near far', 'zoom'], ['run'], ['low high', 'high'], ['lamps'], ['light'], ['cam'], ['made'], ['frame'], ['menu']],
-  keys: [['walk'], ['aim'], ['ask'], ['drop'], ['peek'], ['other'], ['trick'], ['zoom'], ['run'], ['low high', 'high'], ['lamps'], ['light'], ['cam'], ['made'], ['frame'], ['menu'], ['mute'], ['info']],
+  pad: [['walk'], ['aim'], ['rec'], ['ask'], ['drop'], ['peek'], ['other'], ['trick'], ['near far', 'zoom'], ['run'], ['low high', 'high'], ['lamps'], ['light'], ['made'], ['frame'], ['menu']],
+  keys: [['walk'], ['aim'], ['rec'], ['list'], ['ask'], ['drop'], ['peek'], ['other'], ['trick'], ['zoom'], ['run'], ['low high', 'high'], ['lamps'], ['light'], ['cam'], ['made'], ['frame'], ['menu'], ['mute'], ['info']],
   touch: [],
 }
 const manual = () => {
@@ -216,15 +247,65 @@ const manual = () => {
       return li
     }),
   )
-  $('#notes').replaceChildren(...[...(hands.last === 'touch' ? ['touch.walk', 'touch.aim', 'touch.use', 'touch.hold', 'touch.ask', 'touch.zoom'] : []), ...(tiltable() ? ['tilt'] : []), 'self'].map((id) => tag('p', t('do.' + id))))
+  $('#notes').replaceChildren(...[...(hands.last === 'touch' ? ['touch.walk', 'touch.aim', 'touch.rec', 'touch.use', 'touch.hold', 'touch.ask', 'touch.zoom'] : []), ...(tiltable() ? ['tilt'] : []), 'self'].map((id) => tag('p', t('do.' + id))))
   for (const b of document.querySelectorAll('.paper [data-key]')) {
     b.querySelector('kbd')?.remove()
     if (hands.last !== 'touch') b.append(tag('kbd', hands.label(b.dataset.key)))
   }
 }
+// the label on the cassette: what one would like to have on the tape, and what is on it already
+const label = () => {
+  $('#shots').replaceChildren(...wanted.list.map((w) => { const li = tag('li', t('want.' + w.id), w.got ? 'got' : ''); li.setAttribute('aria-label', t('want.' + w.id) + (w.got ? ' ✓' : '')); return li }))
+  $('#count').textContent = t(wanted.got === wanted.list.length ? 'want.all' : 'want.how')
+}
+// how fast it runs, in numbers
+const figures = () => $('#numbers').replaceChildren(...numbers().flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+const copy = async () => {
+  try {
+    await navigator.clipboard.writeText(report())
+  } catch {
+    // (a page inside of another may not, but what is marked can always be copied)
+    getSelection().selectAllChildren($('#numbers'))
+    if (!document.execCommand('copy')) return
+    getSelection().removeAllRanges()
+  }
+  $('#copy').firstElementChild.textContent = t('copied')
+  setTimeout(() => ($('#copy').firstElementChild.textContent = t('copy')), 2500)
+}
+// what one has filmed
+const film = $('#film')
+const watch = async () => {
+  const f = reel.film, turn = $('#rew')
+  film.src = f.url
+  film.muted = false
+  $('#screen').style.setProperty('--shape', f.w / f.h)
+  $('#share').hidden = !reel.shares
+  $('#shotsgot').textContent = wanted.list.length ? t('reel.got', { n: wanted.got, all: wanted.list.length }) : ''
+  turn.hidden = false
+  await rewind(turn, f.strip, () => paper !== 'reel')
+  turn.hidden = true
+  // (somebody who has only touched a controller may not be allowed any sound)
+  if (paper === 'reel') film.play().catch(() => { film.muted = true; film.play().catch(() => {}) })
+}
+// some browsers do not write down how long a film is until one has looked for its end
+film.onloadedmetadata = () => {
+  if (film.duration !== Infinity) return
+  film.ondurationchange = () => { film.ondurationchange = null; film.currentTime = 0 }
+  film.currentTime = 1e7
+}
+const again = () => { read(null); does.rec() }
 function read(what) {
+  if (paper === 'reel' && what !== 'reel') film.pause()
+  if (what === 'label') label()
+  if (what === 'speed') figures()
+  if (what === 'reel') {
+    if (!reel.film) return
+    // (one that has not begun yet)
+    still = 0
+  }
   if (paper) $('#' + paper).hidden = true
   paper = what
+  if (what === 'reel') watch()
   hands.clear()
   if (!what) return
   hands.free()
@@ -267,10 +348,10 @@ const titles = () => {
     how = hands.last,
     thumb = (44 * rec.deckT.image.height) / innerHeight
   let what = {}
-  if (paper || bare) what = {}
+  if (paper || (bare && !reel.on)) what = {}
   else if (menu.open) what = { menu: { ...menu.look, title: t('menu'), foot: t(how === 'touch' ? 'foot.touch' : 'foot') } }
   else {
-    const lines = [],
+    const lines = reel.on ? [{ text: '● REC ' + clock(reel.t), ink: '#ff5a4d' }] : [],
       yours = !s.auto && !demo.on,
       fresh = now - took < 9000,
       over = yours && !s.you.busy ? s.uses.over : null,
@@ -280,15 +361,18 @@ const titles = () => {
     // what one can do with what one holds is said the first few times
     if (mine && mine !== titles.held) titles.taken = (titles.taken || 0) + 1
     titles.held = mine
+    // a shot that has been got is crossed off; and what would have been one is worth a word while one does not record
+    if (got && now - got[1] < 3200) lines.push({ text: '✓ ' + t('want.' + got[0]) })
+    else if (yours && !reel.on && wanted.lost && (wanted.hinted ||= 0) < 260) { wanted.hinted++; lines.push({ text: t(how === 'touch' ? 'hint.wanted.touch' : 'hint.wanted') }) }
     if (yours) {
-      if (fresh) lines.push(...(how === 'pad' ? ['walk', 'aim', 'zoom.pad'] : how === 'keys' ? ['walk', 'aim', 'zoom.keys'] : ['touch.walk', 'touch.aim', 'touch.zoom']).map((h) => ({ text: t('hint.' + h) })))
+      if (fresh && !reel.on) lines.push(...(how === 'pad' ? ['walk', 'aim', 'zoom.pad'] : how === 'keys' ? ['walk', 'aim', 'zoom.keys'] : ['touch.walk', 'touch.aim', 'touch.zoom']).map((h) => ({ text: t('hint.' + h) })))
       if (verb) how !== 'touch' && lines.push({ text: t('use.line', { what: verb }), id: 'use' })
       else if (!s.talk.busy && !s.who.doing('act')) ask()
       if (mine && titles.taken < 4 && how !== 'touch') lines.push({ text: t(s.you.close ? 'hint.spin' : 'hint.drop') }, { text: t(s.you.close ? 'hint.back' : 'hint.peek') })
-      else if (fresh && how !== 'touch') {
+      else if (fresh && how !== 'touch' && !reel.on) {
         if (!s.talk.busy) lines.push({ text: t('hint.other') })
         lines.push(...(tape.hints?.(s) || ['trick', 'lamps']).map((h) => ({ text: t('hint.' + h) })))
-        lines.push({ text: t('hint.menu') })
+        lines.push({ text: t('hint.rec') }, { text: t('hint.menu') })
       }
     } else if (s.c > 0.6 || s.take > 1 || demo.on) {
       if (rec.device === 'tape' && !demo.on && s.take < 2 && s.c < 5.5) lines.push({ text: t('deck.play') + ' ▶', size: 1.15 }, { text: '' })
@@ -301,6 +385,7 @@ const titles = () => {
         how === 'touch' && yours
           ? [
               { id: 'menu', text: t('pad.menu'), place: 'top' },
+              { id: 'rec', text: '● REC', place: 'top', on: reel.on },
               { id: 'ask', text: verb || t('pad.ask'), place: 'low', on: false },
               ...(mine ? [{ id: 'drop', text: t('pad.drop'), place: 'low', on: !!s.input.drop }] : (tape.thumb ? tape.thumb(s) : ['trick']).map((id) => ({ id, text: t('pad.' + id), place: 'low', on: id === 'light' && !!s.torch }))),
             ]
@@ -313,24 +398,74 @@ const titles = () => {
   if (text !== titles.was) $('#say').textContent = titles.was = text
 }
 
-// takes as many exposures as this graphics card has time for, and no more
+// ---------------------------------------------------------------- how much a picture may cost
+const level = (i) => {
+  at = Math.min(LEVELS.length - 1, Math.max(0, i))
+  put(LEVELS[at])
+}
+const put = (L) => {
+  D.rec.scaled(L.size)
+  D.rec.use(D.rec.device, L.n)
+  D.room.ease(L.strips, L.map, L.few)
+  D.glass(L.glass)
+}
+// goes one step up or down when this graphics card has time to spare, or not enough
 function pace(T) {
-  const n = D.rec.N,
-    i = LEVELS.indexOf(n),
-    room = T * 1000
+  const room = T * 1000
   if (++seen < (gpu > room * 2.5 ? 8 : 50)) return
-  // one exposure, and still too much: then the shadows are worked out for every second picture only
-  D.room.slow = i === 0 && gpu > room * (D.room.slow ? 0.45 : 0.85)
-  if (late > 0.35 && gpu > room * 0.6 && i > 0) {
-    ceiling = n
+  if (late > 0.35 && gpu > room * 0.6 && at > 0) {
+    ceiling = at
     retry = performance.now() + 30000
-    D.rec.use(D.rec.device, LEVELS[Math.max(0, i - (gpu > room * 1.6 ? 2 : 1))])
+    level(at - (gpu > room * 1.6 ? 2 : 1))
     seen = late = 0
-  } else if (late < 0.04 && gpu < room * 0.38 && i < LEVELS.length - 1 && (LEVELS[i + 1] < ceiling || performance.now() > retry)) {
-    D.rec.use(D.rec.device, LEVELS[i + 1])
+  } else if (late < 0.04 && gpu < room * 0.38 && at < LEVELS.length - 1 && (at + 1 < ceiling || performance.now() > retry)) {
+    level(at + 1)
     seen = 0
   }
 }
+// A short test before the tape starts: how long a picture takes here, how much of that is the light and how much every exposure. So it begins with what
+// it can do, and does not have to feel its way there while somebody is watching
+async function trial() {
+  const done = () => D.renderer.backend.device.queue.onSubmittedWorkDone(),
+    shots = (k) => { for (let i = 0; i < k; i++) { D.shoot(1 / 60); D.show() } },
+    time = async (L, k) => {
+      put(L)
+      shots(1)
+      await done()
+      const t0 = performance.now()
+      shots(k)
+      await done()
+      return (performance.now() - t0) / k
+    },
+    base = { n: 1, size: 1, strips: 1, map: 1, few: false, glass: 2.1e6 },
+    one = await time(base, 1)
+  tried = { one }
+  if (one > 90) return level(0)
+  const a = Math.min(one, await time(base, 5)), b = await time({ ...base, n: 5 }, 5), c = await time({ ...base, strips: 4, map: 0.5 }, 5),
+    each = Math.max(0.02, (b - a) / 4), light = Math.min(a * 0.95, Math.max(0, (a - c) / (15 / 16))), rest = Math.max(0.2, a - each - light),
+    dots = innerWidth * innerHeight * Math.min(devicePixelRatio || 1, 2) ** 2, glass = (L) => Math.min(L.glass, dots) / Math.min(base.glass, dots),
+    cost = (L) => rest * (0.4 + 0.6 * glass(L)) + (light * L.map ** 2) / L.strips + each * L.n * (0.35 + 0.65 * L.size ** 2) * (L.few && D.room.cloud ? 0.65 : 1)
+  tried = { one: a, each, light, rest }
+  let i = LEVELS.length - 1
+  while (i > 0 && cost(LEVELS[i]) > 8) i--
+  level(Math.min(i, coarse ? 6 : 9))
+}
+// all of that, to be read and to be sent to somebody
+const numbers = () => {
+  const { rec, room } = D, L = LEVELS[at], tris = ((room.meta.still?.tris || 0) + room.meta.moving.tris) / 1000, ms = (v) => v.toFixed(1) + ' ms'
+  return [
+    ['Tape', `${document.title.split(' \u2014 ')[0]}, ${rec.device}, ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`],
+    ['Graphics', D.gpu],
+    ['Pictures a second', rate.length ? `${rate.at(-1)} (${Math.min(...rate)} to ${Math.max(...rate)} in the last ${rate.length} s)` : '-'],
+    ['Time for a picture', ms(gpu)],
+    ['Level', `${at + 1} of ${LEVELS.length}: ${rec.n} exposure${rec.n > 1 ? 's' : ''} of ${rec.W} \u00d7 ${rec.H}, light in ${L.strips} strip${L.strips > 1 ? 's' : ''}${L.map < 1 ? ', small light map' : ''}${L.few && room.cloud ? ', half the yard' : ''}`],
+    ['Test at the start', tried ? (tried.each ? `${ms(tried.one)}: light ${ms(tried.light)}, an exposure ${ms(tried.each)}, the rest ${ms(tried.rest)}` : ms(tried.one)) : 'none'],
+    ['Drawn', `${Math.round(D.splats.drawn / 1000)},000 blobs, ${Math.round(tris)},000 triangles`],
+    ['Window', `${D.renderer.domElement.width} \u00d7 ${D.renderer.domElement.height} for ${innerWidth} \u00d7 ${innerHeight}, ${devicePixelRatio} dots each`],
+    ['Browser', navigator.userAgent.replace(/^Mozilla\/5.0 /, '').replace(/ ?\(KHTML, like Gecko\)/, '')],
+  ]
+}
+const report = () => numbers().map(([a, b]) => a + ': ' + b).join('\n')
 function picture(now, el) {
   const T = D.rec.device === 'film' ? 1 / 24 : 1 / 60
   acc += el
@@ -350,7 +485,8 @@ function picture(now, el) {
   } while (acc >= T && steps < 5)
   if (acc > T) acc = 0
   late += ((steps > 1 ? 1 : 0) - late) * 0.04
-  if (!D.sim.auto && D.sim.idle > WAIT && !D.sim.talk.busy && !D.who.doing('act') && !hands.touch.size) D.sim.hand(false)
+  // (nobody takes the camera away from somebody who is recording)
+  if (!D.sim.auto && !reel.on && D.sim.idle > WAIT && !D.sim.talk.busy && !D.who.doing('act') && !hands.touch.size) D.sim.hand(false)
   titles()
   D.rec.mark(D.sim, el, mode() === 'film' && !bare && !demo.on && !D.sim.auto)
   const t0 = performance.now()
@@ -358,6 +494,11 @@ function picture(now, el) {
     // (some tests have no use for a picture)
     D.shoot(T)
     D.show()
+    if (reel.on) reel.frame(steps * T)
+  }
+  if (!D.sim.auto) {
+    const w = wanted.step(steps * T, reel.on)
+    if (w) { got = [w, performance.now()]; click(); hands.rumble(0.2, 0.2, 90) }
   }
   shown++
   if (!busy) {
@@ -379,11 +520,17 @@ function loop(now) {
   last = now
   if (document.hidden) return
   hands.poll(now)
+  // while one watches what one has filmed, the kitchen waits
+  if (paper !== 'reel') still = 0
+  else if ((still += el) > 0.4) return hands.read(now)
   picture(now, el)
   if (now - since > 1000) {
     const fps = (shown * 1000) / (now - since)
     shown = 0
     since = now
+    rate.push(Math.round(fps))
+    if (rate.length > 30) rate.shift()
+    if (paper === 'speed') figures()
     if (info)
       $('#info').textContent =
         `${fps.toFixed(fps < 10 ? 1 : 0)} pictures a second · ${D.rec.n} exposure${D.rec.n > 1 ? 's' : ''} each, ${D.rec.W} × ${D.rec.H} · ${(D.splats.drawn / 1000).toFixed(0)},000 blobs, ${(((D.room.meta.still?.tris || 0) + D.room.meta.moving.tris) / 1000).toFixed(0)},000 triangles · ${gpu.toFixed(1)} ms per picture · ${D.gpu}`
@@ -432,6 +579,11 @@ const bytes = (id) => {
   dev.lost.then((i) => {
     if (i.reason !== 'destroyed') say(t('msg.lost'), t('msg.reload'))
   })
+  reel = D.reel = new Reel(D, () => (snd?.c.state === 'running' ? snd : null), (film) => film && !demo.on && read('reel'))
+  const KEPT = tape.id + '-tape.shots'
+  let was = []
+  try { was = JSON.parse(localStorage.getItem(KEPT)) || [] } catch { /* nothing is kept here */ }
+  wanted = D.wanted = new Wanted(D.sim, D.rec, { was, put: (l) => { try { localStorage.setItem(KEPT, JSON.stringify(l)) } catch { /* as above */ } } })
   demo = D.demo = new Attract(D, () => menu.open && menu.shut())
   menu = D.menu = new Menu({
     ...does,
@@ -440,6 +592,8 @@ const bytes = (id) => {
     apply,
     full,
     read,
+    reel,
+    wanted,
     home,
     leave,
     tiltable,
@@ -471,7 +625,7 @@ const bytes = (id) => {
       hands.clear()
       menu.show('main')
     },
-    button: (id) => ({ menu: () => (hands.clear(), menu.show('main')), ask: does.ask, trick: does.trick, light: does.light })[id]?.(),
+    button: (id) => ({ menu: () => (hands.clear(), menu.show('main')), rec: does.rec, ask: does.ask, trick: does.trick, light: does.light })[id]?.(),
     at: (x, y) => D.rec.deck.at(x, y),
     // is that point of the window on whoever is in the picture?
     him: (x, y) => {
@@ -508,8 +662,16 @@ const bytes = (id) => {
       awake()
     },
     changed: () => paper && manual(),
-    paper: (code) => {
-      if (!/^(Escape|Enter|Space|NumpadEnter|Backspace)$/.test(code)) return false
+    list: () => take() && read('label'),
+    // one of its buttons is chosen; pad: a controller has no Enter of its own
+    paper: (code, pad) => {
+      const on = [...$('#' + paper).querySelectorAll('button')].filter((b) => !b.hidden), i = on.indexOf(document.activeElement)
+      if (/^Arrow(Left|Right)$/.test(code) && on.length > 1) return on[(i + (code === 'ArrowLeft' ? -1 : 1) + on.length) % on.length].focus(), true
+      if (paper === 'reel') {
+        if (code === 'KeyR') return again(), true
+        if (/^(Enter|NumpadEnter|Space)$/.test(code)) return pad ? ((on[i] || on[0]).click(), true) : i < 0 && code === 'Space' ? (film.paused ? film.play() : film.pause(), true) : false
+      }
+      if (!/^(Escape|Enter|Space|NumpadEnter|Backspace|KeyL)$/.test(code)) return false
       read(null)
       return true
     },
@@ -522,7 +684,11 @@ const bytes = (id) => {
   })
   apply()
   translate()
-  for (const b of document.querySelectorAll('.paper .first')) b.onclick = () => read(null)
+  for (const b of document.querySelectorAll('.paper .shut')) b.onclick = () => read(null)
+  $('#save').onclick = () => reel.save()
+  $('#share').onclick = () => navigator.share({ files: [reel.file()] }).catch(() => {})
+  $('#again').onclick = again
+  $('#copy').onclick = copy
   // paper can be swiped away
   for (const e of document.querySelectorAll('.paper')) {
     let from = null
@@ -540,7 +706,10 @@ const bytes = (id) => {
     })
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) snd?.c.suspend()
+    if (document.hidden) {
+      reel.stop()
+      snd?.c.suspend()
+    }
     else {
       snd?.c.resume()
       awake()
@@ -548,9 +717,11 @@ const bytes = (id) => {
   })
   D.advance(1 / 60)
   titles()
+  level(Math.max(0, LEVELS.findIndex((L) => L.size === 1 && L.map === 1 && L.n >= (+q.get('n') || (coarse ? 3 : 8)))))
   D.shoot(1 / 60)
   D.show()
   await dev.queue.onSubmittedWorkDone()
+  if (!q.has('n') && !globalThis.BLIND) await trial()
   $('#load').hidden = true
   document.body.dataset.ready = '1'
   Object.assign(D, { Sound, words, noises }) // the sound of a scene can be worked out without playing it (tools/listen.mjs)

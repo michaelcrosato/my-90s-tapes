@@ -7,8 +7,8 @@ import { BOX } from './osd.js'
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 
 // what is printed on the buttons
-const PS = { walk: 'L', aim: 'R', near: 'R2', far: 'L2', ask: '✕', other: '◀ ▶', trick: '○', cam: '□', lamps: '△', light: '▲', made: '▼', low: 'L1', high: 'R1', frame: 'R3', peek: 'R3', drop: '○', run: 'L3', menu: 'OPTIONS', ok: '✕', back: '○', turn: '◀ ▶' },
-  XB = { ...PS, walk: 'LS', aim: 'RS', near: 'RT', far: 'LT', ask: 'A', trick: 'B', cam: 'X', lamps: 'Y', low: 'LB', high: 'RB', frame: 'RS', peek: 'RS', drop: 'B', run: 'LS', menu: 'MENU', ok: 'A', back: 'B' },
+const PS = { walk: 'L', aim: 'R', near: 'R2', far: 'L2', ask: '✕', other: '◀ ▶', trick: '○', rec: '□', lamps: '△', light: '▲', made: '▼', low: 'L1', high: 'R1', frame: 'R3', peek: 'R3', drop: '○', run: 'L3', menu: 'OPTIONS', ok: '✕', back: '○', turn: '◀ ▶' },
+  XB = { ...PS, walk: 'LS', aim: 'RS', near: 'RT', far: 'LT', ask: 'A', trick: 'B', rec: 'X', lamps: 'Y', low: 'LB', high: 'RB', frame: 'RS', peek: 'RS', drop: 'B', run: 'LS', menu: 'MENU', ok: 'A', back: 'B' },
   KEYS = {
     walk: ['KeyW', 'KeyA', 'KeyS', 'KeyD'],
     near: '+',
@@ -17,6 +17,8 @@ const PS = { walk: 'L', aim: 'R', near: 'R2', far: 'L2', ask: '✕', other: '◀
     other: ['KeyQ'],
     trick: ['KeyB'],
     cam: '1 2 3',
+    rec: ['KeyR'],
+    list: ['KeyL'],
     lamps: ['KeyN'],
     light: ['KeyF'],
     made: ['KeyX'],
@@ -186,6 +188,8 @@ export class Hands {
       Digit1: () => on.cam('tape'),
       Digit2: () => on.cam('film'),
       Digit3: () => on.cam('none'),
+      KeyR: on.rec,
+      KeyL: on.list,
       KeyM: on.mute,
       KeyI: on.info,
       Escape: on.open,
@@ -356,7 +360,10 @@ export class Hands {
       else if (this.soloOn && this.solo) mode === 'paper' ? on.paper('Escape') : mode === 'menu' ? on.menu.shut() : on.open()
       this.soloOn = down
       if (mode === 'paper') {
-        if (hit[0] || hit[1]) on.paper('Escape')
+        if (hit[0]) on.paper('Enter', true)
+        else if (hit[1]) on.paper('Escape', true)
+        else if (hit[14] || hit[15]) on.paper(hit[14] ? 'ArrowLeft' : 'ArrowRight', true)
+        else if (hit[2]) on.paper('KeyR', true)
         const y = (p.axes[1] || 0) + (p.axes[3] || 0) + (v(13) ? 1 : 0) - (v(12) ? 1 : 0)
         if (Math.abs(y) > 0.3) on.scroll(y * 14)
         continue
@@ -379,7 +386,7 @@ export class Hands {
       if (hit[1] && !this.D.sim.you.mine) on.trick() // with something in the hand it lets go of that (read)
       if (hit[11]) on.peek()
       if (hit[10]) this.runs = !this.runs
-      if (hit[2]) on.cam()
+      if (hit[2]) on.rec()
       if (hit[3]) on.lamps()
       if (hit[12]) on.light()
       if (hit[13]) on.made(1)
@@ -406,7 +413,7 @@ export class Hands {
     if (on.mode() !== 'film') return void Object.assign(I, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, zoom: 0, frame: false, run: false, drop: false, look: false })
     let x = K('KeyD') - K('KeyA'),
       z = K('KeyW') - K('KeyS'),
-      y = K('Space', 'KeyR') - K('KeyC'),
+      y = K('Space') - K('KeyC'),
       yaw = K('ArrowRight') - K('ArrowLeft'),
       pitch = K('ArrowUp') - K('ArrowDown'),
       zoom = K('Equal', 'NumpadAdd') - K('Minus', 'NumpadSubtract'),

@@ -61,6 +61,19 @@
   "say.n_call2": "Bilang itu uap!",
   "say.p_call3": "Bilang aku datang untuk sarapan.",
   "say.n_dial": "Taruh lagi, Sayang. Kubilang makan malam, bukan pesan antar.",
-  "lamps.3": "Lampu plafon"
+  "lamps.3": "Lampu plafon",
+  "ask.come": "Sini, Ray. Aku mau lihat wajahmu.",
+  "say.a_come1": "Kenapa? Ada sesuatu di wajahku?",
+  "say.a_come2": "Kalau steiknya gosong, kamu yang makan.",
+  "say.n_self1": "Sudahlah, Sayang. Aku ambil sendiri.",
+  "say.n_self2": "Ini dia, kawan lama.",
+  "want.face": "Ray dari dekat",
+  "want.turn": "Steik saat dibalik",
+  "want.fire": "Apinya",
+  "want.ceiling": "Bekasnya di langit-langit",
+  "want.near": "Ray menatap kamera, sejauh lengan",
+  "want.beer": "Ray dengan birnya",
+  "want.dark": "Ray hanya diterangi api",
+  "want.tv": "TV di dalam TV di dalam TV"
  }
 }

@@ -64,6 +64,19 @@
   "say.p_call1": "Bonjour. Elle est encore fâchée pour le plafond ?",
   "say.n_call2": "C’est ton père ? Dis-lui que j’ai un pinceau à son nom.",
   "say.p_call3": "Dis-lui que je ne suis pas là.",
-  "say.n_dial": "Tu appelles qui ? Tous les gens que tu connais sont dans cette pièce."
+  "say.n_dial": "Tu appelles qui ? Tous les gens que tu connais sont dans cette pièce.",
+  "ask.come": "Approche, mamie. La lumière est meilleure ici.",
+  "say.a_come1": "Ce machin tourne encore ?",
+  "say.a_come2": "C’est assez près. Mes pancakes se sentent seuls.",
+  "say.n_self1": "Ne te dérange pas. J’ai encore des jambes.",
+  "say.n_self2": "Voilà. Et sans l’aide de personne.",
+  "want.face": "Mamie, de tout près",
+  "want.flip": "Un pancake en l’air",
+  "want.stuck": "Celui qui ne redescend pas",
+  "want.near": "Mamie face à la caméra, à un bras de distance",
+  "want.butter": "Mamie et son beurre",
+  "want.sun": "Mamie à contre-jour, le soleil dans le dos",
+  "want.photo": "La photo d’elle avec ton père, de tout près",
+  "want.tv": "Une télé dans la télé dans la télé"
  }
 }

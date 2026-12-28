@@ -306,7 +306,8 @@ export class Deck {
         row = c.parts,
         wide = Math.max(this.wide(row) + 26 * u, thumb * 1.35),
         high = Math.max(thumb * 1.04, 40 * u),
-        x = rtl ? left - 8 * u : right + 8 * u - wide,
+        // (those at the top stand side by side; those below are for the right thumb, whichever way one reads)
+        x = p.place === 'top' && rtl ? left - 8 * u + over.top : right + 8 * u - wide - (p.place === 'top' ? over.top : 0),
         y = p.place === 'top' ? top - 8 * u : y1 - high
       g.fillStyle = p.on ? 'rgba(255,255,255,0.88)' : 'rgba(6,6,6,0.46)'
       g.fillRect(x, y, wide, high)
@@ -316,7 +317,7 @@ export class Deck {
       const tall = c.ours ? 7 * c.h : c.px * 0.9
       this.put(row, rtl ? x + wide / 2 + this.wide(row) / 2 : x + wide / 2 - this.wide(row) / 2, y + (high - tall) / 2, c, p.on ? { ink: '#0a0a0a', edge: null, rtl } : { rtl })
       this.hit(p.id, x, y, x + wide, y + high)
-      if (p.place === 'top') over.top = Math.max(over.top, wide + 8 * u)
+      if (p.place === 'top') over.top += wide + 8 * u
       else {
         y1 = y - 10 * u
         over.low = Math.max(over.low, wide + 8 * u)
@@ -325,7 +326,7 @@ export class Deck {
     if (menu) this.menu(menu, { left, right, top, low, rtl, lang, thumb })
     else {
       let y = top
-      for (const { text, size = 1, dim, id } of lines) {
+      for (const { text, size = 1, dim, id, ink } of lines) {
         if (!text) {
           y += 10 * u
           continue
@@ -335,7 +336,7 @@ export class Deck {
           y0 = y
         let most = 0
         for (const row of this.rows(c, room)) {
-          this.put(row, rtl ? right : left, y, c, { ink: dim ? 'rgba(255,255,255,0.74)' : '#fff', rtl })
+          this.put(row, rtl ? right : left, y, c, { ink: ink || (dim ? 'rgba(255,255,255,0.74)' : '#fff'), rtl })
           most = Math.max(most, this.wide(row))
           y += c.high
         }

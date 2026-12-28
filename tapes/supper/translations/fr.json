@@ -61,6 +61,19 @@
   "say.n_call2": "Dis-lui que c’est de la vapeur !",
   "say.p_call3": "Dis-lui que je viens prendre le petit déjeuner.",
   "say.n_dial": "Raccroche, chérie. J’ai dit souper, pas plat à emporter.",
-  "lamps.3": "Plafonnier"
+  "lamps.3": "Plafonnier",
+  "ask.come": "Viens par ici, Ray. Je veux voir ton visage.",
+  "say.a_come1": "Pourquoi ? J’ai quelque chose dessus ?",
+  "say.a_come2": "Si ce steak brûle, c’est toi qui le manges.",
+  "say.n_self1": "Laisse, chérie. Je vais la chercher moi-même.",
+  "say.n_self2": "Te voilà, ma vieille amie.",
+  "want.face": "Ray, de tout près",
+  "want.turn": "Le steak qu’on retourne",
+  "want.fire": "Les flammes",
+  "want.ceiling": "Ce qu’elles ont fait au plafond",
+  "want.near": "Ray face à la caméra, à un bras de distance",
+  "want.beer": "Ray et sa bière",
+  "want.dark": "Ray à la seule lueur des flammes",
+  "want.tv": "Une télé dans la télé dans la télé"
  }
 }

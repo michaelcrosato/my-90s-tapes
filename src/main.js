@@ -55,14 +55,16 @@ export async function start(canvas, tape, data, book, opt = {}) {
       rec.stamp([(H < 12 ? 'AM ' : 'PM ') + (H % 12 || 12) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()), sim.look.date])
     }
   // the window is the picture, whatever its shape
+  let most = 3.7e6 // more dots than this the window does not get
   const size = () => {
     const w = innerWidth || 4,
       h = innerHeight || 3,
-      k = Math.min(Math.min(devicePixelRatio || 1, 2), Math.sqrt(3.7e6 / (w * h)))
+      k = Math.min(Math.min(devicePixelRatio || 1, 2), Math.sqrt(most / (w * h)))
     renderer.setSize(Math.max(4, Math.round(w * k)), Math.max(4, Math.round(h * k)), false)
     rec.safe = opt.safe?.() ?? rec.safe
     rec.shape(w / h)
   }
+  const glass = (n) => { if (n !== most) { most = n; size() } }
   size()
   let soon
   addEventListener('resize', () => {
@@ -84,5 +86,5 @@ export async function start(canvas, tape, data, book, opt = {}) {
     },
     shoot = (dt) => rec.shoot(sim, dt),
     show = () => rec.show(canvas.width, canvas.height)
-  return { renderer, scene, sim, rec, hand, room, things, you, air, light, people, tape, advance, shoot, show, size, stamp, get who() { return sim.who }, get splats() { return on() } }
+  return { renderer, scene, sim, rec, hand, room, things, you, air, light, people, tape, advance, shoot, show, size, glass, stamp, get who() { return sim.who }, get splats() { return on() } }
 }

@@ -50,6 +50,7 @@ async function page(tape, out = `${tape}-tape.html`, home) {
   save(out, fill(fs.readFileSync('src/page.html', 'utf8'), [
     ['<!--HEAD-->', (home ? meta('tapes:home', home) + '\n' : '') + head(card, `tapes/${tape}/icon.svg`)],
     ['<!--WORDS-->', said(words(tape))],
+    ['<!--LABEL-->', text(card.label.slice(0, 2).join(' · '))],
     ['<!--DATA-->', data],
     ['/*META*/', safe(metas)],
     ['/*BOOK*/', safe(read(`data/${tape}/voice.json`))],

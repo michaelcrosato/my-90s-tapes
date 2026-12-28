@@ -378,9 +378,11 @@ export class Things {
   // the cupboard it is in, if it is in one
   boxed(o) {
     if (o.on && o.on.d.kind !== 'slide') return null
+    return this.cellOf(o)
+  }
+  cellOf(o) {
     o.middle(m)
-    for (const b of this.cells) if (m.x > b.lo[0] && m.x < b.hi[0] && m.y > b.lo[1] && m.y < b.hi[1] && m.z > b.lo[2] && m.z < b.hi[2]) return b
-    return null
+    return this.cells.find((b) => m.x > b.lo[0] && m.x < b.hi[0] && m.y > b.lo[1] && m.y < b.hi[1] && m.z > b.lo[2] && m.z < b.hi[2]) || null
   }
   light(dt, w) {
     const { place: room, glow, solid } = this, K = this.lamps || []

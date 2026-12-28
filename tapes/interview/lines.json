@@ -100,13 +100,21 @@
   "say.w_n_give": "No, no. It goes on the engine. On the rail, by the steps.",
   "say.w_n_any": "Oh. Is this part of the interview?",
   "about.nobody": "These two people do not exist, and none of this happened.",
-  "about.cook": "Each of them began as one picture, made by an AI image generator. A second AI turned that picture into 39,000 soft blobs of color in the shape of a person, hung on a skeleton. Recorded movements move the skeleton. The mouth follows the voice, and the voices are made by an AI, too.",
+  "about.cook": "Each of them began as one picture, made by an AI image generator. A second AI turned that picture into 58,000 soft blobs of color in the shape of a person, hung on a skeleton. A third made the faces over again, from close up. Recorded movements move the skeleton. The mouth follows the voice, and the voices are made by an AI, too.",
   "about.room": "The rail yard is a real place, photographed from all sides and turned into 600,000 more of those blobs. The page also knows where the ground is and what is solid, so one can walk all round the engine and climb up on it. The cone and the switch are part of those photographs, too, and still they move. What lies on the crate, and the stones, can be picked up, handed over or thrown.",
   "about.camera": "Then all of it is filmed. The page works out what light does in the lens of a camcorder from 1991, on its sensor and on the tape, sixty times a second. Switch the camera off in the menu to see the difference, and let it show you what it is all made of.",
-  "dev.credits.1": "People: pictures by RealVisXL V5.0 Lightning, turned into 3D by LHM (Alibaba, Apache 2.0) with the help of the SMPL-X body model (Max Planck Institute for Intelligent Systems). Mouths and eyes were added.",
+  "dev.credits.1": "People: pictures by RealVisXL V5.0 Lightning, turned into 3D by LHM (Alibaba, Apache 2.0) with the help of the SMPL-X body model (Max Planck Institute for Intelligent Systems). The heads were made by LAM (Alibaba, Apache 2.0, weights CC BY 4.0) and move the way ICT-FaceKit does (USC Institute for Creative Technologies, MIT); LAM_Audio2Expression (Apache 2.0) found the shapes of the lips.",
   "dev.credits.2": "Rail yard: “Train” from Tanks and Temples (Knapitsch, Park, Zhou and Koltun, 2017, CC BY 4.0), in the 3D version made with 3D Gaussian Splatting (Kerbl and others, 2023), trimmed and changed.",
   "dev.credits.3": "Skeletons and movements: Microsoft Rocketbox (MIT). Voices: Chatterbox Turbo by Resemble AI (MIT). Drawing: three.js (MIT).",
-  "dev.credits.4": "Lantern by CKModels, flask by Konstsntin, newspaper by kruchu, drum by Sunbox Games (Sketchfab, CC BY 4.0); crate, toolbox and canister from Poly Haven (CC0). Recorded sounds: freesound.org (CC0), crow by InspectorJ, gate by qubodup and lighter by harrybates01 (CC BY 3.0)."
+  "dev.credits.4": "Lantern by CKModels, flask by Konstsntin, newspaper by kruchu, drum by Sunbox Games (Sketchfab, CC BY 4.0); crate, toolbox and canister from Poly Haven (CC0). Recorded sounds: freesound.org (CC0), crow by InspectorJ, gate by qubodup and lighter by harrybates01 (CC BY 3.0).",
+  "want.hidden": "The man who doesn’t want to be recognised",
+  "want.ellen": "Ellen, from close up",
+  "want.cab": "The empty cab",
+  "want.hat": "His cap, back on its rail",
+  "want.deck": "Somebody down below, filmed from up on the engine",
+  "want.lamp": "Him at night, in the light on your camera",
+  "want.lantern": "The lantern, burning",
+  "want.start": "The moment she starts up"
  },
  "notes": {
   "ask.dark": "The player says goodbye to the watchman; the tape goes on that night.",
@@ -145,7 +153,10 @@
   "say.w_n_cone": "Ellen has been handed a traffic cone.",
   "say.w_n_give": "Ellen has been handed the cap.",
   "say.w_n_any": "Ellen has been handed something.",
-  "hint.face": "Whether the face is hidden by coarse blocks, as on television."
+  "hint.face": "Whether the face is hidden by coarse blocks, as on television.",
+  "want.cab": "The cab of an old locomotive.",
+  "want.hat": "The cap of Ellen’s grandfather, who drove the engine. The player hangs it up.",
+  "want.start": "She: the old locomotive, which has no fuel."
  },
  "max": {
   "pad.light": 9,

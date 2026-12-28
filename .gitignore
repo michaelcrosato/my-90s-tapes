@@ -1,6 +1,10 @@
-# These hold parts of the SMPL-X body model, which may not be passed on. Never commit them.
+# These hold parts of the SMPL-X body model and of the FLAME head, which may not be passed on. Never commit them.
 weights/
 out/
+work/
+*.pkl
+*.trcd
+*.safetensors
 *.npz
 
 node_modules/

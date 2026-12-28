@@ -61,6 +61,19 @@
   "say.n_call2": "¡Dile que es vapor!",
   "say.p_call3": "Dile que voy a desayunar allá.",
   "say.n_dial": "Cuelga, cariño. Dije cena, no comida para llevar.",
-  "lamps.3": "Solo techo"
+  "lamps.3": "Solo techo",
+  "ask.come": "Ven aquí, Ray. Quiero verte la cara.",
+  "say.a_come1": "¿Por qué? ¿Tengo algo?",
+  "say.a_come2": "Si se quema ese bistec, te lo comes tú.",
+  "say.n_self1": "No importa, cariño. Voy yo por ella.",
+  "say.n_self2": "Aquí estás, vieja amiga.",
+  "want.face": "Ray, de cerca",
+  "want.turn": "El momento en que voltea el bistec",
+  "want.fire": "El fuego",
+  "want.ceiling": "Lo que le hizo al techo",
+  "want.near": "Ray mirando a la cámara, a un brazo de distancia",
+  "want.beer": "Ray con su cerveza",
+  "want.dark": "Ray iluminado solo por el fuego",
+  "want.tv": "Una tele dentro de la tele dentro de la tele"
  }
 }
