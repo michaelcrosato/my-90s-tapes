@@ -58,6 +58,7 @@ export class Sim {
     for (const who of Object.values(people)) who.sound = (what, k = 1) => this.events.push('do:' + what + ':' + k)
     things.event = (what, k = 1, at = null) => this.happens(what, k, at)
     things.lamps = tape.sources
+    things.hot = tape.hob && [tape.hob[0], tape.hob[2], 0.15]
     things.hob = tape.hob
     this.uses = new Uses(this)
     this.talk = new Talk(tape, words, {

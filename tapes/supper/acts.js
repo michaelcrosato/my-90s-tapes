@@ -216,6 +216,8 @@ export const LOOK = { up: () => [HOB[0], 3.24, HOB[2]], pan: () => [HOB[0], HOB[
 export function* takes(c, sim, o) {
   c.stop('tend'); c.stop('left')
   if (c.things.pan.held) { c.drop('pan', panAt()); c.steak.slide = 0; c.sizzle = 1 }
+  // the tongs go down first, or the arm that holds them would be in front of what he is given
+  if (c.tongs.held) c.run((function* () { yield* leaveTongs(c); yield* c.shape(R, 'open', 0.1); yield* c.rest(R, 0.5) })(), 'right')
   c.lean = [0.06, 0.1, 0]
   yield* c.accept(sim, o, L, [0.12, TOP, 0.95])
 }

@@ -151,21 +151,24 @@ export class Things {
     }
     this.dirty = true
   }
-  // where o could be put down, as near as possible to p and about as high: [x, y, z]. from, arm: and how far whoever does it can reach
+  // where o could be put down, as near as possible to p and about as high: [x, y, z]. from, arm: and how far whoever does it can reach.
+  // hot: [x, z, how wide], where a pan stands or will stand again
   room(o, p, from, arm) {
     const r = Math.max(o.size.x, o.size.z) / 2 + 0.015
-    let best = null
+    let best = null, far = null
     for (let k = 0; k < 220; k++) {
       const a = k * 2.4, l = 0.045 * Math.sqrt(k), x = p[0] + l * Math.sin(a), z = p[2] + l * Math.cos(a), h = this.solid.ray([x, p[1] + 0.35, z], [0, -1, 0], 0.6, o)
       if (!h || h.who || Math.abs(p[1] + 0.35 - h.t - p[1]) > 0.02) continue
-      const y = p[1] + 0.35 - h.t
-      if (from && Math.hypot(x - from.x, y + o.size.y / 2 - from.y, z - from.z) > arm) continue
+      const y = p[1] + 0.35 - h.t, off = from ? Math.hypot(x - from.x, y + o.size.y / 2 - from.y, z - from.z) - arm : 0
+      if (off > 0.12 || (off > 0 && far)) continue
+      if (this.hot && Math.hypot(x - this.hot[0], z - this.hot[1]) < this.hot[2] + r) continue
       let free = true
-      for (let j = 0; j < 10 && free; j++) { const b = (j / 10) * 2 * Math.PI, u = [Math.sin(b), 0, Math.cos(b)]; free = !this.solid.ray([x, y + 0.03, z], u, r, o) && !!this.solid.ray([x + u[0] * r, y + 0.03, z + u[2] * r], [0, -1, 0], 0.05, o) }
-      if (free) return [x, y, z]
-      best ||= [x, y, z]
+      for (let j = 0; j < 10 && free; j++) { const b = (j / 10) * 2 * Math.PI, u = [Math.sin(b), 0, Math.cos(b)]; free = !this.solid.ray([x, y + 0.03, z], u, r, o) && !this.solid.ray([x, y + 0.012, z], u, r, o) && !!this.solid.ray([x + u[0] * r, y + 0.03, z + u[2] * r], [0, -1, 0], 0.05, o) }
+      if (free && off <= 0) return [x, y, z]
+      if (free) far = [x, y, z] // he has to stretch a little
+      if (off <= 0) best ||= [x, y, z]
     }
-    return best || p
+    return far || best || p
   }
   wake(o) {
     o.awake = true
@@ -306,7 +309,7 @@ export class Things {
       if (axis.y > 0.95) to.premultiply(new THREE.Quaternion().setFromUnitVectors(axis, UP))
     }
     let gap = 9
-    for (const k of o.touch) { r.copy(k).applyQuaternion(to).add(mid); const h = this.solid.ray([r.x, r.y + 0.05, r.z], [0, -1, 0], 0.12, o); if (h) gap = Math.min(gap, h.t - 0.05) }
+    for (const k of o.touch) { r.copy(k).applyQuaternion(to).add(mid); const h = this.solid.ray([r.x, r.y + 0.05, r.z], [0, -1, 0], 0.12, o); if (h && h.t > 0.025 && h.n[1] > 0.5) gap = Math.min(gap, h.t - 0.05) } // (not the rim of a bowl it leans on)
     if (gap < 9) mid.y -= gap
     o.M.compose(mid.sub(t.copy(o.c).applyQuaternion(to)), to, ONE)
     o.nest = { from, to: o.M.clone(), k: 0 }
