@@ -214,7 +214,9 @@ export class Things {
       if (!on || !o.solid.on || (o.on && moved)) o.solid.moved = true
       o.solid.on = on
     }
+    this.solid.racks = true
     for (const k in this.list) { const o = this.list[k]; if (o.awake && !o.held && !o.gone) for (let i = 0; i < 2 && o.awake; i++) this.fall(o, dt / 2, people) }
+    this.solid.racks = false
     if (this.dirty) this.lay()
     this.light(dt, w)
   }
@@ -282,7 +284,12 @@ export class Things {
     // whatever has pushed it about: its middle never goes through anything
     t.set(m.x - x0, m.y - y0, m.z - z0)
     const way = t.length()
-    if (way > 1e-6) { const k = solid.ray([x0, y0, z0], [t.x / way, t.y / way, t.z / way], way + 0.004, o); if (k) m.set(x0, y0, z0).addScaledVector(t, Math.max(0, k.t - 0.004) / way) }
+    if (way > 1e-6) { const k = solid.ray([x0, y0, z0], [t.x / way, t.y / way, t.z / way], way + 0.004, o); if (k) {
+      m.set(x0, y0, z0).addScaledVector(t, Math.max(0, k.t - 0.004) / way)
+      // and it gathers no speed while it is held up
+      const into = o.v.x * k.n[0] + o.v.y * k.n[1] + o.v.z * k.n[2]
+      if (into < 0) o.v.addScaledVector(t.set(...k.n), -into)
+    } }
     const spun = o.w.length()
     if (spun > 45) o.w.multiplyScalar(45 / spun)
     o.loose = touching ? 0 : o.loose + h

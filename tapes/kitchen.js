@@ -87,18 +87,37 @@ export function wishes(sim, dt) {
 
 // ---------------------------------------------------------------- walks through it, for when nobody has the camera
 const P = (o) => o.toArray()
-// once round, past the cook's back, to the window and the telephone, and the drawer nobody has seen the bottom of
+// as long as it takes to get there
+function* near(sim, eye, at, most, fov) { for (let t = 0; t < most && Math.hypot(sim.eye[0] - eye[0], sim.eye[2] - eye[2]) > 0.22; t += 0.3) yield* sim.to(eye, at, 0.3, fov) }
+// round to the window and the telephone, back past the cook, and to the drawer nobody has seen the bottom of
 export function* round(sim) {
-  const { things: { doors: d, list }, you, who } = sim, face = () => who.skull(0, 0, 0.05)
+  const { things: { doors: d, list }, you, who } = sim, face = () => who.skull(0, 0, 0.05), h = P(d.d3.handle)
   yield* sim.to([1.15, 1.5, 1.5], [0.2, 1.0, 0.75], 2.6)
   yield* sim.to([0.95, 1.52, -0.2], [2.0, 1.1, -2.1], 3.4)
   yield* sim.to([0.75, 1.52, -1.2], [0.05, 1.35, -2.6], 3.0)
-  yield* sim.to([-0.3, 1.5, -1.35], face, 2.8, 38)
-  yield* sim.to([-1.05, 1.5, -1.3], P(d.d3.handle), 2.0, 45)
+  yield* near(sim, [1.15, 1.5, 1.3], face, 5, 42)
+  yield* near(sim, [-0.95, 1.48, 2.0], h, 5, 45)
   you.do(you.use(d.d3, 1))
-  yield* sim.to([-1.15, 1.45, -1.25], [d.d3.handle.x - 0.1, d.d3.handle.y - 0.05, d.d3.handle.z], 1.8, 40)
-  if (list.torch1 && !list.torch1.gone && list.torch1.cell === 'd3') { you.do(you.take(list.torch1)); yield* sim.to([-1.1, 1.5, -1.0], [-2.3, 1.35, 0.2], 3.4, 45); you.do(you.throw(0)); yield* sim.to([-1.1, 1.5, -0.8], [-1.9, 0.4, -0.6], 1.6) }
-  yield* sim.to([-1.0, 1.5, 1.6], face, 2.6, 40)
+  yield* sim.to([-1.0, 1.45, 2.0], [h[0] - 0.12, h[1] - 0.05, h[2]], 1.8, 40)
+  if (list.torch1 && !list.torch1.gone && list.torch1.cell === 'd3') { you.do(you.take(list.torch1)); yield* sim.to([-0.9, 1.5, 1.95], [-2.3, 1.45, 1.2], 3.2, 45); you.do(you.throw(0)); yield* sim.to([-0.85, 1.5, 2.1], [-1.4, 0.2, 1.8], 1.7) }
+  yield* sim.to([0.2, 1.5, 1.9], face, 2.8, 40)
+}
+// the torch out of the drawer, and every lamp off
+export function* torchlight(sim) {
+  const { things: { doors: d, list }, you, who } = sim, face = () => who.skull(0, -0.04, 0.05), h = P(d.d3.handle), o = list.torch1, was = sim.lamps
+  if (o.gone || o.cell !== 'd3') return yield* round(sim)
+  yield* near(sim, [-0.95, 1.48, 2.0], h, 6, 45)
+  you.do(you.use(d.d3, 1))
+  yield* sim.to([-1.0, 1.45, 2.0], [h[0] - 0.12, h[1] - 0.05, h[2]], 1.5, 40)
+  you.do(you.take(o))
+  yield* sim.to([-0.9, 1.5, 1.95], [-2.3, 1.45, 1.5], 1.7, 48)
+  sim.switch(2)
+  yield* sim.to([-0.7, 1.5, 2.2], [-1.0, 1.35, 4.6], 2.6, 55)
+  yield* sim.to([-0.1, 1.5, 2.3], [2.3, 0.95, 3.2], 2.6, 55)
+  yield* sim.to([0.3, 1.5, 1.95], face, 4.2, 40)
+  sim.switch(was)
+  you.do(you.throw(0))
+  yield* sim.to([0.35, 1.5, 1.9], face, 1.6, 40)
 }
 // to the refrigerator for what the cook would like to have, and back with it
 export const raid = (name) => function* (sim) {
@@ -106,7 +125,7 @@ export const raid = (name) => function* (sim) {
   yield* sim.to([-0.85, 1.5, 2.65], P(f.handle), 3.4)
   you.do(you.use(f, 1))
   yield* sim.to([-0.95, 1.4, 2.7], [-2.25, 0.95, 2.67], 2.4)
-  if (!o.gone) { yield* sim.to([-1.2, 1.35, 2.7], P(o.middle()), 0.9, 42); you.do(you.take(o)); yield* sim.to([-1.0, 1.42, 2.6], [-2.25, 1.0, 2.67], 1.5); you.do(you.use(f, 0)); yield* sim.to([-0.9, 1.45, 2.5], P(f.handle), 0.9) }
+  if (!o.gone) { yield* sim.to([-1.2, 1.35, 2.7], P(o.middle()), 0.9, 42); you.do(you.take(o)); yield* sim.to([-1.0, 1.42, 2.6], [-2.25, 1.0, 2.67], 1.5); you.do(you.use(f, 0)); yield* sim.to([-0.9, 1.45, 2.5], () => P(f.handle), 0.9) }
   yield* sim.to([0.12, 1.5, 1.78], face, 3.6)
   if (you.mine === o) { sim.give(); yield* sim.to([0.16, 1.5, 1.82], face, 5.2, 42) }
 }

@@ -8,7 +8,7 @@ export class Solid {
     const n = (this.n = [0, 1, 2].map((k) => Math.max(1, Math.ceil((hi[k] - lo[k]) / CELL)))),
       m = I.length / 3,
       count = new Uint32Array(n[0] * n[1] * n[2] + 1)
-    Object.assign(this, { P, I, lo, hi, seen: new Uint32Array(m), turn: 0, boxes: new Map(), hit: { t: BIG, n: [0, 1, 0], who: null } })
+    Object.assign(this, { P, I, lo, hi, seen: new Uint32Array(m), turn: 0, boxes: new Map(), racks: false, hit: { t: BIG, n: [0, 1, 0], who: null } })
     const each = (put) => {
       const a = [0, 0, 0], b = [0, 0, 0], v = new Float32Array(9)
       for (let t = 0; t < m; t++) {
@@ -99,7 +99,7 @@ export class Solid {
     const h = this.hit
     if (!found) h.t = BIG
     for (const [who, b] of this.boxes) {
-      if (who === skip || !b.on) continue
+      if (who === skip || !b.on || (b.rack && !this.racks)) continue
       if (b.moved !== false) this.ball(b)
       const X = b.c[0] - o[0], Y = b.c[1] - o[1], Z = b.c[2] - o[2], far = X * d[0] + Y * d[1] + Z * d[2]
       if (far < -b.r || far > max + b.r || X * X + Y * Y + Z * Z - far * far > b.r * b.r) continue

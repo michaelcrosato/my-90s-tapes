@@ -274,6 +274,8 @@ export class Room extends Place {
     this.solid = new Solid(P, I, J.lo, hi)
     // window panes: one looks through them, and nothing else goes through
     for (const [lo, hi] of J.panes || []) { const b = { M: new THREE.Matrix4(), lo, hi, on: true, snd: 'glass' }; this.solid.boxes.set(b, b) }
+    // shelves made of wire: one looks and reaches through them, but nothing falls through
+    for (const [lo, hi] of J.racks || []) { const b = { M: new THREE.Matrix4(), lo, hi, on: true, rack: true, snd: 'steel' }; this.solid.boxes.set(b, b) }
     this.floor = floorOf(P, I, J.lo, hi, from, Object.values(J.hinges).flatMap((h) => h.boxes))
     this.air = await gunzip(file('grid'))
   }

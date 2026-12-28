@@ -32,7 +32,10 @@ export class Uses {
   find(d, was, easy = 1) {
     const { sim } = this, { eye, room, you } = sim, wide = (sim.fov / 45) * easy
     // out of doors one bends down for what lies on the ground
-    const far = sim.tape.reach || FAR, hit = room.solid.ray(eye, d, far + 0.4), found = [], under = hit?.who
+    const far = sim.tape.reach || FAR
+    room.solid.racks = !!you.mine // a wire shelf is a place to put something, and otherwise one looks through it
+    const hit = room.solid.ray(eye, d, far + 0.4), found = [], under = hit?.who
+    room.solid.racks = false
     for (const [kind, ref, at, size, verb] of this.all()) {
       const v = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], r = Math.hypot(...v)
       if (r > (kind === 'who' ? WHO : far) || r < 0.05) continue

@@ -14,6 +14,8 @@ export class You extends Cook {
     this.mine = null // what is in it
     this.spin = [0, 0] // how it has been turned to look at
     this.near = 0 // held up before the lens, 0 to 1
+    this.pull = 1 // how far out it is held, of an arm's length
+    this.dt = 1 / 60
     this.eye = V()
     this.yaw = this.pitch = 0
     this.hands[L].out = 0.9
@@ -83,8 +85,19 @@ export class You extends Cook {
   keep(o) {
     const s = o.size, flat = isFlat(o), t = this.t, k = sm(this.near), big = Math.max(s.x, s.y, s.z), sway = V(0.004 * Math.sin(t * 1.3), 0.005 * Math.sin(t * 1.9 + 1), 0.003 * Math.sin(t * 1.1))
     const at = this.before(flat ? -0.09 : -0.135, -0.105 - (flat ? 0.03 : s.y * 0.12), 0.56 + big * 0.12).lerp(this.before(0, -0.005, 0.24 + big * 1.05), k).add(sway)
+    // where a wall or a worktop is in the way it is held closer
+    const free = this.space(at, o), far = at.distanceTo(this.eye), k1 = clamp(free / far, 0.5, 1)
+    this.pull = ease(this.pull, k1, k1 < this.pull ? 14 : 5, this.dt)
+    at.sub(this.eye).multiplyScalar(this.pull).add(this.eye)
     const q = Q().setFromEuler(new THREE.Euler((flat ? 0.85 : 0.10) + this.pitch * (0.25 + 0.75 * k) + this.spin[1], -this.yaw + 0.22 * (1 - k) + this.spin[0], 0, 'YXZ'))
+    // a torch points where one looks, and is only turned round to be looked at itself
+    if (o.lens) q.multiply(Q().setFromAxisAngle(UP, 1.75)).slerp(Q().setFromEuler(new THREE.Euler(-0.95 * this.pitch - 0.03, Math.PI - this.yaw - 0.06, 0, 'YXZ')), 1 - k)
     return M4().compose(at.sub(o.c.clone().applyQuaternion(q)), q, ONE)
+  }
+  // how far from the camera, on the way to a place, o has room
+  space(at, o) {
+    const d = at.clone().sub(this.eye), far = d.length(), r = 0.42 * o.size.length(), h = this.what.solid.ray(this.eye.toArray(), d.divideScalar(far).toArray(), far + r, o)
+    return h ? Math.max(0.05, h.t - r) : 9
   }
   // the hand goes round whatever it holds, not the other way about: so that has its front to the lens, and the hand comes from the left
   bring() {}
@@ -148,6 +161,9 @@ export class You extends Cook {
     this.stop('hold')
     this.mine = null
     this.close = 0
+    // never let go of inside of something
+    const m = o.middle(V()), far = m.distanceTo(this.eye), free = v ? this.space(m, o) : 9
+    if (free < far) o.M.setPosition(V().setFromMatrixPosition(o.M).addScaledVector(m.sub(this.eye).divideScalar(far), free - far))
     this.what.free(o, v, w)
   }
   // puts it down there, the way it stood

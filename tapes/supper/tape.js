@@ -12,6 +12,7 @@ export default {
   clips: {
     round: { tour: 'round', shot: 0 },
     beer: { tour: 'beer', shot: 0 },
+    torch: { tour: 'torch', shot: 0 },
     television: { tour: 'film', shot: 0 },
     supper: { ask: 'what', shot: 0 },
     turn: { ask: 'turn', shot: 5 },
@@ -40,7 +41,7 @@ export default {
   gas: 1.1,
   pours: true,
   steam: (sim) => { const { lamp, hood, smoke, fire } = sim.state, k = (a, b, c) => 0.02 + a * lamp + b * hood + c * fire; return { much: 0.42 * smoke, fast: 1.15 + 0.5 * fire, lit: [k(0.42, 0.05, 0.9), k(0.25, 0.034, 0.38), k(0.115, 0.018, 0.10)] } },
-  tours: { beer: K.raid('beer1'), round: K.round, film: K.film },
+  tours: { beer: K.raid('beer1'), torch: K.torchlight, round: K.round, film: K.film },
   acts: { idle: A.tend, takes: A.takes, turn: A.turn, flambe: A.flambe, show: A.show, alarm: A.alarm },
   places: { ...A.LOOK, face: null },
   // every lamp; only the two under the hood; nothing but the fire; and, by its own switch, only the one over the island
